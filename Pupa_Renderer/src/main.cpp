@@ -1,31 +1,32 @@
 #include "utils/tgaimage.h"
-#include "utils/Shapes.h"
-#include "utils/geometry.h"
+#include "Renderer2D.h" 
 #include <iostream>
 
 const TGAColor white = TGAColor(255, 255, 255, 255);
-const TGAColor red = TGAColor(255, 0, 0, 0);
+const TGAColor red = TGAColor(255, 0, 0, 255); 
 
 int main()
 {
+    // 1. 准备渲染目标
 	TGAImage image(100, 100, TGAImage::RGB);
-	image.set(52, 41, red);
 
-	vec2 v0{ 1.0f,1.0f };
-	vec2 v1{ 100.0f,70.0f };
-	vec2 v2{ 70.0f,80.0f };
+    // 2. 创建一个绑定到该目标的渲染器
+    Renderer2D renderer(image);
 
-	triangle tri{ v0,v1,v2 };
+    // 3. 定义要绘制的形状
+	triangle tri{ {1.0f, 1.0f}, {90.0f, 40.0f}, {40.0f, 90.0f} };
 
-	Shape::DrawLine(0, 0, 50, 50, image, white);
-	//Shape::DrawTriangle(v0, v1, v2, image, red);
-	//Shape::DrawTriangleFrame(tri, image, red);
-	//Shape::DrawTriangle<DrawType::Scan>(tri, image, red);
-	Shape::DrawTriangle<DrawType::Bbox>(tri, image, red);
+    // 4. 发出绘图指令
+	renderer.DrawLine(0, 0, 50, 50, white);
+	// renderer.DrawTriangleFrame(tri, red);
+	renderer.DrawTriangle<DrawType::Bbox>(tri, red);
 
+	// renderer.DrawTriangleBbox(tri, red);
+
+    // 5. 输出结果
 	image.flip_vertically();
 	image.write_tga_file("output.tga");
-	//std::cout << 1 + 1.0f << std::endl;
-	getchar();
+	
+     getchar(); 
 	return 0;
 }

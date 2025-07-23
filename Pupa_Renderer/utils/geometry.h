@@ -17,14 +17,14 @@ template<int n> struct vec {
 	}
 };
 
-// Dot produce
+// Dot Produce
 template<int n> float operator*(const vec<n>& lhs, const vec<n>& rhs) {
 	float ret = 0;                         // N.B. Do not ever, ever use such for loops! They are highly confusing.
 	for (int i = n; i--; ret += lhs[i] * rhs[i]); // Here I used them as a tribute to old-school game programmers fighting for every CPU cycle.
 	return ret;                             // Once upon a time reverse loops were faster than the normal ones, it is not the case anymore.
 }
 
-// Cross product
+// Cross Product
 template<int n> vec<n> operator^(const vec<n>& lhs, const vec<n>& rhs) {
     static_assert(n == 3, "Cross product is only defined for 3-dimensional vectors.");
 

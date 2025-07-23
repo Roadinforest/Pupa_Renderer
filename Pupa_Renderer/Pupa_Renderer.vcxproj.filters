@@ -9,25 +9,22 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="utils\Shapes.h">
-      <Filter>utils</Filter>
-    </ClInclude>
     <ClInclude Include="utils\geometry.h">
       <Filter>utils</Filter>
     </ClInclude>
     <ClInclude Include="utils\tgaimage.h">
       <Filter>utils</Filter>
     </ClInclude>
+    <ClInclude Include="utils\shape.h" />
+    <ClInclude Include="src\Renderer2D.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="utils\Shapes.cpp">
-      <Filter>utils</Filter>
-    </ClCompile>
     <ClCompile Include="utils\tgaimage.cpp">
       <Filter>utils</Filter>
     </ClCompile>
+    <ClCompile Include="src\Renderer2D.cpp" />
   </ItemGroup>
 </Project>

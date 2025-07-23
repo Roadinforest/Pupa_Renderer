@@ -137,13 +137,14 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="utils\Shapes.h" />
+    <ClInclude Include="src\Renderer2D.h" />
     <ClInclude Include="utils\geometry.h" />
+    <ClInclude Include="utils\shape.h" />
     <ClInclude Include="utils\tgaimage.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\Renderer2D.cpp" />
     <ClCompile Include="src\main.cpp" />
-    <ClCompile Include="utils\Shapes.cpp" />
     <ClCompile Include="utils\tgaimage.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
