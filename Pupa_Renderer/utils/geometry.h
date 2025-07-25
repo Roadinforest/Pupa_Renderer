@@ -2,210 +2,227 @@
 #include <cmath>
 #include <cassert>
 #include <iostream>
+#include <initializer_list>
 
-template<int n> struct vec {
-	float data[n] = { 0 };
-	float& operator[](const int i) { assert(i >= 0 && i < n); return data[i]; }
-	float  operator[](const int i) const { assert(i >= 0 && i < n); return data[i]; }
+// --- vec 泛型定义 ---
+template<int n, typename T> struct vec {
+	T data[n] = {}; // 使用 {} 进行值初始化，对所有类型都安全
 
-	vec(std::initializer_list<float> list) {
+	T& operator[](const int i) { assert(i >= 0 && i < n); return data[i]; }
+	const T& operator[](const int i) const { assert(i >= 0 && i < n); return data[i]; }
+
+	vec() = default; // 添加默认构造函数
+	vec(std::initializer_list<T> list) {
 		assert(list.size() == n && "Initializer list size must match vector dimension!");
 		int i = 0;
-		for (float val : list) {
+		for (const T& val : list) {
 			data[i++] = val;
 		}
 	}
 };
 
-// Dot Produce
-template<int n> float operator*(const vec<n>& lhs, const vec<n>& rhs) {
-	float ret = 0;                         // N.B. Do not ever, ever use such for loops! They are highly confusing.
-	for (int i = n; i--; ret += lhs[i] * rhs[i]); // Here I used them as a tribute to old-school game programmers fighting for every CPU cycle.
-	return ret;                             // Once upon a time reverse loops were faster than the normal ones, it is not the case anymore.
+// --- vec 运算符重载 ---
+
+template<int n, typename T> T operator*(const vec<n, T>& lhs, const vec<n, T>& rhs) {
+	T ret = T(0);
+	for (int i = n; i--; ret += lhs[i] * rhs[i]);
+	return ret;
 }
 
-// Cross Product
-template<int n> vec<n> operator^(const vec<n>& lhs, const vec<n>& rhs) {
-    static_assert(n == 3, "Cross product is only defined for 3-dimensional vectors.");
-
-    vec<3> result;
-    result[0] = lhs[1] * rhs[2] - lhs[2] * rhs[1];
-    result[1] = lhs[2] * rhs[0] - lhs[0] * rhs[2];
-    result[2] = lhs[0] * rhs[1] - lhs[1] * rhs[0];
-
-    return result;
-}
-
-
-template<int n> vec<n> operator+(const vec<n>& lhs, const vec<n>& rhs) {
-	vec<n> ret = lhs;
+template<int n, typename T> vec<n, T> operator+(const vec<n, T>& lhs, const vec<n, T>& rhs) {
+	vec<n, T> ret = lhs;
 	for (int i = n; i--; ret[i] += rhs[i]);
 	return ret;
 }
 
-template<int n> vec<n> operator-(const vec<n>& lhs, const vec<n>& rhs) {
-	vec<n> ret = lhs;
+template<int n, typename T> vec<n, T> operator-(const vec<n, T>& lhs, const vec<n, T>& rhs) {
+	vec<n, T> ret = lhs;
 	for (int i = n; i--; ret[i] -= rhs[i]);
 	return ret;
 }
 
-template<int n> vec<n> operator*(const vec<n>& lhs, const float& rhs) {
-	vec<n> ret = lhs;
+template<int n, typename T> vec<n, T> operator*(const vec<n, T>& lhs, const T& rhs) {
+	vec<n, T> ret = lhs;
 	for (int i = n; i--; ret[i] *= rhs);
 	return ret;
 }
 
-template<int n> vec<n> operator*(const float& lhs, const vec<n>& rhs) {
+template<int n, typename T> vec<n, T> operator*(const T& lhs, const vec<n, T>& rhs) {
 	return rhs * lhs;
 }
 
-template<int n> vec<n> operator/(const vec<n>& lhs, const float& rhs) {
-	vec<n> ret = lhs;
+template<int n, typename T> vec<n, T> operator/(const vec<n, T>& lhs, const T& rhs) {
+	vec<n, T> ret = lhs;
 	for (int i = n; i--; ret[i] /= rhs);
 	return ret;
 }
 
-template<int n> std::ostream& operator<<(std::ostream& out, const vec<n>& v) {
+template<int n, typename T> std::ostream& operator<<(std::ostream& out, const vec<n, T>& v) {
 	out << "(";
-		for (int i = 0; i < n - 1; i++) out << v[i] << ";";
+	for (int i = 0; i < n - 1; i++) out << v[i] << ",";
 	out << v[n - 1] << ")";
 	return out;
 }
 
-template<> struct vec<2> {
-	float x = 0, y = 0;
-	float& operator[](const int i) { assert(i >= 0 && i < 2); return i ? y : x; }
-	float  operator[](const int i) const { assert(i >= 0 && i < 2); return i ? y : x; }
+// --- vec 特化版本 ---
+
+template<typename T> struct vec<2, T> {
+	T x = 0, y = 0;
+	vec() = default;
+	vec(T x, T y) : x(x), y(y) {}
+	T& operator[](const int i) { assert(i >= 0 && i < 2); return i ? y : x; }
+	const T& operator[](const int i) const { assert(i >= 0 && i < 2); return i ? y : x; }
 };
 
-template<> struct vec<3> {
-	float x = 0, y = 0, z = 0;
-	float& operator[](const int i) { assert(i >= 0 && i < 3); return i ? (1 == i ? y : z) : x; }
-	float  operator[](const int i) const { assert(i >= 0 && i < 3); return i ? (1 == i ? y : z) : x; }
+template<typename T> struct vec<3, T> {
+	T x = 0, y = 0, z = 0;
+	vec() = default;
+	vec(T x, T y, T z) : x(x), y(y), z(z) {}
+	T& operator[](const int i) { assert(i >= 0 && i < 3); return i ? (1 == i ? y : z) : x; }
+	const T& operator[](const int i) const { assert(i >= 0 && i < 3); return i ? (1 == i ? y : z) : x; }
 };
 
-template<> struct vec<4> {
-	float x = 0, y = 0, z = 0, w = 0;
-	float& operator[](const int i) { assert(i >= 0 && i < 4); return i < 2 ? (i ? y : x) : (2 == i ? z : w); }
-	float  operator[](const int i) const { assert(i >= 0 && i < 4); return i < 2 ? (i ? y : x) : (2 == i ? z : w); }
-	vec<2> xy()  const { return { x, y }; }
-	vec<3> xyz() const { return { x, y, z }; }
+template<typename T> struct vec<4, T> {
+	T x = 0, y = 0, z = 0, w = 0;
+	vec() = default;
+	vec(T x, T y, T z, T w) : x(x), y(y), z(z), w(w) {}
+	T& operator[](const int i) { assert(i >= 0 && i < 4); return i < 2 ? (i ? y : x) : (2 == i ? z : w); }
+	const T& operator[](const int i) const { assert(i >= 0 && i < 4); return i < 2 ? (i ? y : x) : (2 == i ? z : w); }
+	vec<2, T> xy()  const { return { x, y }; }
+	vec<3, T> xyz() const { return { x, y, z }; }
 };
 
-typedef vec<2> vec2;
-typedef vec<3> vec3;
-typedef vec<4> vec4;
+// --- 类型别名 ---
 
-template<int n> float norm(const vec<n>& v) {
-	return std::sqrt(v * v);
+//using vec2  = vec<2, float>;
+//using vec3  = vec<3, float>;
+//using vec4  = vec<4, float>;
+using vec2f = vec<2, float>;
+using vec3f = vec<3, float>;
+using vec4f = vec<4, float>;
+using vec2i = vec<2, int>;
+using vec3i = vec<3, int>;
+using vec4i = vec<4, int>;
+
+
+// --- 实用函数 ---
+
+template<int n, typename T> T norm_squared(const vec<n, T>& v) {
+	return v * v;
 }
 
-template<int n> vec<n> normalized(const vec<n>& v) {
-	return v / norm(v);
+template<int n, typename T> float norm(const vec<n, T>& v) {
+	return std::sqrt(norm_squared(v));
 }
 
-inline vec3 cross(const vec3& v1, const vec3& v2) {
+template<int n, typename T> vec<n, float> normalized(const vec<n, T>& v) {
+    // Normalization almost always implies a float result
+	return vec<n, float>(v) / norm(v);
+}
+
+template<typename T> vec<3, T> cross(const vec<3, T>& v1, const vec<3, T>& v2) {
 	return { v1.y * v2.z - v1.z * v2.y, v1.z * v2.x - v1.x * v2.z, v1.x * v2.y - v1.y * v2.x };
 }
+// Cross product operator using ^ symbol
+template<typename T> vec<3, T> operator^(const vec<3, T>& lhs, const vec<3, T>& rhs) {
+    return cross(lhs, rhs);
+}
 
-template<int n> struct dt;
 
-template<int nrows, int ncols> struct mat {
-	vec<ncols> rows[nrows] = { {} };
+// --- mat 泛型定义 ---
+template<int n, typename T> struct dt;
 
-	vec<ncols>& operator[] (const int idx) { assert(idx >= 0 && idx < nrows); return rows[idx]; }
-	const vec<ncols>& operator[] (const int idx) const { assert(idx >= 0 && idx < nrows); return rows[idx]; }
+template<int nrows, int ncols, typename T> struct mat {
+	vec<ncols, T> rows[nrows] = {};
 
-	float det() const {
-		return dt<ncols>::det(*this);
+	vec<ncols, T>&       operator[](const int idx) { assert(idx >= 0 && idx < nrows); return rows[idx]; }
+	const vec<ncols, T>& operator[](const int idx) const { assert(idx >= 0 && idx < nrows); return rows[idx]; }
+
+	T det() const {
+		return dt<ncols, T>::det(*this);
 	}
 
-	float cofactor(const int row, const int col) const {
-		mat<nrows - 1, ncols - 1> submatrix;
-		for (int i = nrows - 1; i--; )
-			for (int j = ncols - 1; j--; submatrix[i][j] = rows[i + int(i >= row)][j + int(j >= col)]);
-		return submatrix.det() * ((row + col) % 2 ? -1 : 1);
+	T cofactor(const int row, const int col) const {
+		mat<nrows - 1, ncols - 1, T> submatrix;
+		for (int i = 0; i < nrows - 1; i++)
+			for (int j = 0; j < ncols - 1; j++)
+				submatrix[i][j] = rows[i < row ? i : i + 1][j < col ? j : j + 1];
+		return submatrix.det() * ((row + col) % 2 ? T(-1) : T(1));
 	}
 
-	mat<nrows, ncols> invert_transpose() const {
-		mat<nrows, ncols> adjugate_transpose; // transpose to ease determinant computation, check the last line
-		for (int i = nrows; i--; )
-			for (int j = ncols; j--; adjugate_transpose[i][j] = cofactor(i, j));
-		return adjugate_transpose / (adjugate_transpose[0] * rows[0]);
+	mat<nrows, ncols, T> invert_transpose() const {
+		mat<nrows, ncols, T> adjugate;
+		for (int i = 0; i < nrows; i++)
+			for (int j = 0; j < ncols; j++)
+				adjugate[i][j] = cofactor(j, i); // Adjugate is the transpose of the cofactor matrix
+		return adjugate;
 	}
 
-	mat<nrows, ncols> invert() const {
-		return invert_transpose().transpose();
+	mat<nrows, ncols, T> invert() const {
+		mat<nrows, ncols, T> adj = invert_transpose().transpose();
+        T determinant = T(0);
+        for(int i=0; i<ncols; ++i) {
+            determinant += rows[0][i] * adj[i][0];
+        }
+		return adj / determinant;
 	}
 
-	mat<ncols, nrows> transpose() const {
-		mat<ncols, nrows> ret;
-		for (int i = ncols; i--; )
-			for (int j = nrows; j--; ret[i][j] = rows[j][i]);
+	mat<ncols, nrows, T> transpose() const {
+		mat<ncols, nrows, T> ret;
+		for (int i = 0; i < ncols; i++)
+			for (int j = 0; j < nrows; j++)
+				ret[i][j] = rows[j][i];
 		return ret;
 	}
 };
 
-template<int nrows, int ncols> vec<ncols> operator*(const vec<nrows>& lhs, const mat<nrows, ncols>& rhs) {
-	return (mat<1, nrows>{{lhs}}*rhs)[0];
-}
+// --- mat 运算符重载 ---
 
-template<int nrows, int ncols> vec<nrows> operator*(const mat<nrows, ncols>& lhs, const vec<ncols>& rhs) {
-	vec<nrows> ret;
-	for (int i = nrows; i--; ret[i] = lhs[i] * rhs);
+template<int nrows, int ncols, typename T> vec<nrows, T> operator*(const mat<nrows, ncols, T>& lhs, const vec<ncols, T>& rhs) {
+	vec<nrows, T> ret;
+	for (int i = 0; i < nrows; i++) {
+		ret[i] = lhs[i] * rhs;
+	}
 	return ret;
 }
 
-template<int R1, int C1, int C2>mat<R1, C2> operator*(const mat<R1, C1>& lhs, const mat<C1, C2>& rhs) {
-	mat<R1, C2> result;
-	for (int i = R1; i--; )
-		for (int j = C2; j--; )
-			for (int k = C1; k--; result[i][j] += lhs[i][k] * rhs[k][j]);
+template<int R1, int C1, int C2, typename T> mat<R1, C2, T> operator*(const mat<R1, C1, T>& lhs, const mat<C1, C2, T>& rhs) {
+	mat<R1, C2, T> result;
+	for (int i = 0; i < R1; i++) {
+		for (int j = 0; j < C2; j++) {
+			for (int k = 0; k < C1; k++) {
+				result[i][j] += lhs[i][k] * rhs[k][j];
+			}
+		}
+	}
 	return result;
 }
 
-template<int nrows, int ncols>mat<nrows, ncols> operator*(const mat<nrows, ncols>& lhs, const float& val) {
-	mat<nrows, ncols> result;
-	for (int i = nrows; i--; result[i] = lhs[i] * val);
+template<int nrows, int ncols, typename T> mat<nrows, ncols, T> operator/(const mat<nrows, ncols, T>& lhs, const T& val) {
+	mat<nrows, ncols, T> result;
+	for (int i = 0; i < nrows; i++) result[i] = lhs[i] / val;
 	return result;
 }
 
-template<int nrows, int ncols>mat<nrows, ncols> operator/(const mat<nrows, ncols>& lhs, const float& val) {
-	mat<nrows, ncols> result;
-	for (int i = nrows; i--; result[i] = lhs[i] / val);
-	return result;
-}
-
-template<int nrows, int ncols>mat<nrows, ncols> operator+(const mat<nrows, ncols>& lhs, const mat<nrows, ncols>& rhs) {
-	mat<nrows, ncols> result;
-	for (int i = nrows; i--; )
-		for (int j = ncols; j--; result[i][j] = lhs[i][j] + rhs[i][j]);
-	return result;
-}
-
-template<int nrows, int ncols>mat<nrows, ncols> operator-(const mat<nrows, ncols>& lhs, const mat<nrows, ncols>& rhs) {
-	mat<nrows, ncols> result;
-	for (int i = nrows; i--; )
-		for (int j = ncols; j--; result[i][j] = lhs[i][j] - rhs[i][j]);
-	return result;
-}
-
-template<int nrows, int ncols> std::ostream& operator<<(std::ostream& out, const mat<nrows, ncols>& m) {
+template<int nrows, int ncols, typename T> std::ostream& operator<<(std::ostream& out, const mat<nrows, ncols, T>& m) {
 	for (int i = 0; i < nrows; i++) out << m[i] << std::endl;
 	return out;
 }
 
-template<int n> struct dt { // template metaprogramming to compute the determinant recursively
-	static float det(const mat<n, n>& src) {
-		float ret = 0;
-		for (int i = n; i--; ret += src[0][i] * src.cofactor(0, i));
+// --- 行列式模板元编程 ---
+template<int n, typename T> struct dt {
+	static T det(const mat<n, n, T>& src) {
+		T ret = 0;
+		for (int i = 0; i < n; i++) ret += src[0][i] * src.cofactor(0, i);
 		return ret;
 	}
 };
 
-template<> struct dt<1> {   // template specialization to stop the recursion
-	static float det(const mat<1, 1>& src) {
+template<typename T> struct dt<1, T> {
+	static T det(const mat<1, 1, T>& src) {
 		return src[0][0];
 	}
 };
 
+using mat4 = mat<4, 4, float>;
+using mat3 = mat<3, 3, float>;

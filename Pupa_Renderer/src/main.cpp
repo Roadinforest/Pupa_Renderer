@@ -1,32 +1,20 @@
 #include "utils/tgaimage.h"
 #include "Renderer2D.h" 
 #include <iostream>
+#include <vector>
 
 const TGAColor white = TGAColor(255, 255, 255, 255);
 const TGAColor red = TGAColor(255, 0, 0, 255); 
 
-int main()
+int width = 800;
+int height= 800;
+
+int main(int argc,char** argv)
 {
-    // 1. 准备渲染目标
-	TGAImage image(100, 100, TGAImage::RGB);
-
-    // 2. 创建一个绑定到该目标的渲染器
+    TGAImage image(width, height, TGAImage::RGB);
     Renderer2D renderer(image);
-
-    // 3. 定义要绘制的形状
-	triangle tri{ {1.0f, 1.0f}, {90.0f, 40.0f}, {40.0f, 90.0f} };
-
-    // 4. 发出绘图指令
-	renderer.DrawLine(0, 0, 50, 50, white);
-	// renderer.DrawTriangleFrame(tri, red);
-	renderer.DrawTriangle<DrawType::Bbox>(tri, red);
-
-	// renderer.DrawTriangleBbox(tri, red);
-
-    // 5. 输出结果
-	image.flip_vertically();
-	image.write_tga_file("output.tga");
-	
-     getchar(); 
-	return 0;
+    renderer.DrawModel("obj/african_head.obj");
+    image.flip_vertically(); // i want to have the origin at the left bottom corner of the image
+    image.write_tga_file("output/output_test.tga");
+    return 0;
 }

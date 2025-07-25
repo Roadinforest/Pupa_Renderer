@@ -10,21 +10,21 @@ constexpr int TRI_DIM = 3;
 
 struct triangle
 {
-    std::array<vec2, TRI_DIM> vertices;
+    std::array<vec2f, TRI_DIM> vertices;
 
-    triangle(std::initializer_list<vec2> list) {
+    triangle(std::initializer_list<vec2f> list) {
         assert(list.size() == TRI_DIM && "Initializer list size must match triangle dimension!");
         std::copy(list.begin(), list.end(), vertices.begin());
     }
 
     triangle() = default;
 
-	vec2& operator[](int i) { assert(i >= 0 && i < TRI_DIM); return vertices[i]; }
-	const vec2& operator[](int i) const { assert(i >= 0 && i < TRI_DIM); return vertices[i]; }
+	vec2f& operator[](int i) { assert(i >= 0 && i < TRI_DIM); return vertices[i]; }
+	const vec2f& operator[](int i) const { assert(i >= 0 && i < TRI_DIM); return vertices[i]; }
 };
 
 struct Bbox
 {
-	vec2 minVec;
-	vec2 maxVec;
+	vec2f minVec;
+	vec2f maxVec;
 };

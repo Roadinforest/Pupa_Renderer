@@ -1,7 +1,10 @@
 #pragma once
 
 #include "utils/tgaimage.h"
-#include "utils/Shape.h" 
+#include "utils/shape.h" 
+#include "utils/Model.h" 
+
+#define DRAWMETHOD DrawType::Bbox   //画三角形方式
 
 struct TGAColor;
 struct triangle;
@@ -17,9 +20,10 @@ public:
     explicit Renderer2D(TGAImage& target);
 
     void DrawLine(int x0, int y0, int x1, int y1, const TGAColor& color);
-    void DrawLine(const vec2& v0, const vec2& v1, const TGAColor& color);
+    void DrawLine(const vec2f& v0, const vec2f& v1, const TGAColor& color);
     
     void DrawTriangleFrame(const triangle& tri, const TGAColor& color);
+    void DrawModel(const char* objFilePath);
 
     template<DrawType t>
     void DrawTriangle(const triangle& tri, const TGAColor& color)
@@ -39,8 +43,8 @@ private:
     void DrawTriangleBbox(const triangle& tri, const TGAColor& color);
     void DrawTriangleScan(const triangle& tri, const TGAColor& color);
     static Bbox GetBbox(const triangle& tri, const TGAImage& image);
-    static vec3 Barycentric(const vec2& P, const triangle& tri);
-    static bool InsideTri(const vec2& point, const triangle& tri);
+    static vec3f Barycentric(const vec2i& P, const triangle& tri);
+    static bool InsideTri(const vec2i& point, const triangle& tri);
 
 private:
     TGAImage& m_Target; 

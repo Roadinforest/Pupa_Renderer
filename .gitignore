@@ -2,4 +2,5 @@ bin/
 bin-int/
 .vs/
 
-/Pupa_Renderer/output.tga
+/Pupa_Renderer/obj
+/Pupa_Renderer/output
