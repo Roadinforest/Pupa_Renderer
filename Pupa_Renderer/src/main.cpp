@@ -6,15 +6,15 @@
 const TGAColor white = TGAColor(255, 255, 255, 255);
 const TGAColor red = TGAColor(255, 0, 0, 255); 
 
-int width = 800;
-int height= 800;
 
-int main(int argc,char** argv)
+int main(int argc, char** argv)
 {
-    TGAImage image(width, height, TGAImage::RGB);
-    Renderer2D renderer(image);
-    renderer.DrawModel("obj/african_head.obj");
-    image.flip_vertically(); // i want to have the origin at the left bottom corner of the image
-    image.write_tga_file("output/output_test.tga");
-    return 0;
+	int width = 800;
+	int height = 800;
+	TGAImage image(width, height, TGAImage::RGB);
+	Renderer2D renderer(image);
+	renderer.DrawModel("obj/african_head.obj");
+	image.flip_vertically(); // i want to have the origin at the left bottom corner of the image
+	image.write_tga_file("output/output_Chapter3.tga");
+	return 0;
 }

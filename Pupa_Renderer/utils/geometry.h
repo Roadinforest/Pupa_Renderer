@@ -92,11 +92,28 @@ template<typename T> struct vec<4, T> {
 	vec<3, T> xyz() const { return { x, y, z }; }
 };
 
+template<int N>
+vec<N, float> float_cast(const vec<N, int>& _vec)
+{
+	vec<N, float> vec_f;
+	for (int i = 0; i < N; ++i) {
+		vec_f[i] = static_cast<float>(_vec[i]);
+	}
+	return vec_f;
+}
+
+template<int N>
+vec<N, int> int_cast(const vec<N, float>& _vec)
+{
+	vec<n, int> vec_f;
+	for (int i = 0; i < N; ++i) {
+		vec_f[i] = static_cast<int>(_vec[i]+0.5);
+	}
+	return vec_f;
+}
+
 // --- 类型别名 ---
 
-//using vec2  = vec<2, float>;
-//using vec3  = vec<3, float>;
-//using vec4  = vec<4, float>;
 using vec2f = vec<2, float>;
 using vec3f = vec<3, float>;
 using vec4f = vec<4, float>;
@@ -116,7 +133,7 @@ template<int n, typename T> float norm(const vec<n, T>& v) {
 }
 
 template<int n, typename T> vec<n, float> normalized(const vec<n, T>& v) {
-    // Normalization almost always implies a float result
+	// Normalization almost always implies a float result
 	return vec<n, float>(v) / norm(v);
 }
 
@@ -125,7 +142,7 @@ template<typename T> vec<3, T> cross(const vec<3, T>& v1, const vec<3, T>& v2) {
 }
 // Cross product operator using ^ symbol
 template<typename T> vec<3, T> operator^(const vec<3, T>& lhs, const vec<3, T>& rhs) {
-    return cross(lhs, rhs);
+	return cross(lhs, rhs);
 }
 
 
@@ -135,7 +152,7 @@ template<int n, typename T> struct dt;
 template<int nrows, int ncols, typename T> struct mat {
 	vec<ncols, T> rows[nrows] = {};
 
-	vec<ncols, T>&       operator[](const int idx) { assert(idx >= 0 && idx < nrows); return rows[idx]; }
+	vec<ncols, T>& operator[](const int idx) { assert(idx >= 0 && idx < nrows); return rows[idx]; }
 	const vec<ncols, T>& operator[](const int idx) const { assert(idx >= 0 && idx < nrows); return rows[idx]; }
 
 	T det() const {
@@ -160,10 +177,10 @@ template<int nrows, int ncols, typename T> struct mat {
 
 	mat<nrows, ncols, T> invert() const {
 		mat<nrows, ncols, T> adj = invert_transpose().transpose();
-        T determinant = T(0);
-        for(int i=0; i<ncols; ++i) {
-            determinant += rows[0][i] * adj[i][0];
-        }
+		T determinant = T(0);
+		for (int i = 0; i < ncols; ++i) {
+			determinant += rows[0][i] * adj[i][0];
+		}
 		return adj / determinant;
 	}
 

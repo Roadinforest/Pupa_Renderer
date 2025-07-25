@@ -8,20 +8,61 @@
 
 constexpr int TRI_DIM = 3;
 
+template <typename VertexType> // 顶点的类型是可变的
 struct triangle
 {
-    std::array<vec2f, TRI_DIM> vertices;
+    std::array<VertexType, 3> vertices;
 
-    triangle(std::initializer_list<vec2f> list) {
-        assert(list.size() == TRI_DIM && "Initializer list size must match triangle dimension!");
+    triangle(std::initializer_list<VertexType> list) {
+        assert(list.size() == 3);
         std::copy(list.begin(), list.end(), vertices.begin());
     }
 
     triangle() = default;
 
-	vec2f& operator[](int i) { assert(i >= 0 && i < TRI_DIM); return vertices[i]; }
-	const vec2f& operator[](int i) const { assert(i >= 0 && i < TRI_DIM); return vertices[i]; }
+	VertexType& operator[](int i) { return vertices[i]; }
+	const VertexType& operator[](int i) const { return vertices[i]; }
 };
+
+// 使用 using 别名来定义具体的三角形类型
+using triangle2Df = triangle<vec2f>; // 屏幕空间的浮点三角形
+using triangle3Df = triangle<vec3f>; // 世界空间的三维三角形
+using triangle2Di = triangle<vec2i>; // 屏幕空间的整数三角形 (用于光栅化)
+using triangle4Df = triangle<vec4f>; // 齐次坐标空间的三角形
+
+template<typename T>
+inline triangle<vec<2, T>> drop_z(const triangle<vec<3, T>>& tri3d)
+{
+    return triangle<vec<2, T>>{
+        { tri3d[0].x, tri3d[0].y },
+        { tri3d[1].x, tri3d[1].y },
+        { tri3d[2].x, tri3d[2].y }
+    };
+}
+
+template<int n>
+inline triangle<vec<n, int>> pixel_cast(const triangle<vec<n, float>>& tri_f)
+{
+    triangle<vec<n, int>> tri_i;
+    for (int i = 0; i < 3; ++i) { 
+        for (int j = 0; j < n; ++j) { 
+            tri_i[i][j] = static_cast<int>(tri_f[i][j] + 0.5f);
+        }
+    }
+    return tri_i;
+}
+
+template<int n>
+inline triangle<vec<n, float>> float_cast(const triangle<vec<n, int>>& tri_i)
+{
+    triangle<vec<n, float>> tri_f;
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < n; ++j) {
+            tri_f[i][j] = static_cast<float>(tri_i[i][j]);
+        }
+    }
+    return tri_f;
+}
 
 struct Bbox
 {
