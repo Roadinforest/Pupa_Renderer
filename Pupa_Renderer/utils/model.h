@@ -2,6 +2,7 @@
 
 #include "geometry.h"
 #include "tgaimage.h"
+#include "vertex.h"
 #include <vector>
 
 class Model {
@@ -27,6 +28,8 @@ public:
     vec2f uv(const int iface, const int nthvert) const;     // uv coordinates of triangle corners
     const TGAImage& diffuse() const;
     const TGAImage& specular() const;
+    Vertex loadVertex(int iface, int nthvert)const;
+
 private:
     inline void load_texture(const std::string texfile, TGAImage &img) {
         std::cout << "texture file " << texfile << " loading " << (img.read_tga_file(texfile.c_str()) ? "ok" : "failed") << std::endl;

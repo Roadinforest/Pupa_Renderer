@@ -1,0 +1,240 @@
+#include "Renderer.h"
+#include "shaders/FlatShader.h"
+
+Renderer::Renderer(TGAImage& target):m_Target(target)
+{
+	m_Width = target.get_width();
+	m_Height = target.get_height();
+	m_FrameUniforms.lightDir= { 0,0,1 };
+
+	// 记得全部初始化为负无穷
+	m_ZBuffer= new float[m_Width * m_Height];
+	constexpr float negative_flt_max = -std::numeric_limits<float>::max();
+	std::fill(m_ZBuffer, m_ZBuffer + (m_Width * m_Height), negative_flt_max);
+}
+
+Renderer::~Renderer()
+{
+	delete m_ZBuffer;
+}
+
+void Renderer::SetViewProjectionMatrix(const mat4& view, const mat4& projection)
+{
+	m_FrameUniforms.viewMatrix = view;
+	m_FrameUniforms.projectionMatrix = projection;
+}
+
+void Renderer::SetLightDirection(const vec3f& lightDir)
+{
+	m_FrameUniforms.lightDir = normalized(lightDir);
+}
+
+void Renderer::ClearZBuffer()
+{
+	constexpr float negative_flt_max = -std::numeric_limits<float>::max();
+	std::fill(m_ZBuffer, m_ZBuffer + (m_Width * m_Height), negative_flt_max);
+}
+
+void Renderer::Clear(const TGAColor& color)
+{
+	throw "Error: Clear hasn't been implemented!";
+}
+
+void Renderer::DrawModel(const Model& model, const mat4& modelMatrix, IShader& shader)
+{
+	DrawUniforms drawUniforms;
+	//drawUniforms.modelMatrix = modelMatrix;
+	//drawUniforms.mvp = m_FrameUniforms.projectionMatrix * m_FrameUniforms.viewMatrix * modelMatrix;
+	//drawUniforms.modelMatrix_inv_T = modelMatrix.invert_transpose();
+	drawUniforms.model = &model;
+
+	shader.p_FrameUniforms = &m_FrameUniforms;
+	shader.p_DrawUniforms = &drawUniforms;
+
+
+	for (int i = 0; i < model.nfaces(); i++) {
+		Vertex vertices[3];
+
+		// Load nth face's data
+		for (int j = 0; j < 3; j++) {
+			vertices[j] = model.loadVertex(i, j);
+		}
+
+		// 用于存储经过顶点着色器处理后的顶点
+		Vertex screen_space_verts[3];
+		bool triangle_is_visible = true;
+		for (int j = 0; j < 3; j++)
+		{
+			vec4f clip_pos; // 用于接收输出的齐次裁剪空间坐标
+			if (!shader.vertex(vertices[j], j , clip_pos)) {
+				triangle_is_visible = false;
+				break;
+			}
+			screen_space_verts[j].position = clip_to_screen(clip_pos, m_Width, m_Height);
+		}
+
+		// 如果三角形被裁剪或背面剔除，则跳过
+		if (!triangle_is_visible || BackfaceCulling(screen_space_verts)) {
+			continue;
+		}
+
+		RasterizeTriangle(
+			screen_space_verts[0],
+			screen_space_verts[1],
+			screen_space_verts[2],
+			shader
+		);
+	}
+
+	shader.p_FrameUniforms = nullptr;
+	shader.p_DrawUniforms = nullptr;
+}
+
+// Bresehame 算法
+void Renderer::DrawLine(int x0, int y0, int x1, int y1, const TGAColor & color)
+{
+	bool steep = false;
+	if (std::abs(x0 - x1) < std::abs(y0 - y1)) {
+		std::swap(x0, y0);
+		std::swap(x1, y1);
+		steep = true;
+	}
+	if (x0 > x1) {
+		std::swap(x0, x1);
+		std::swap(y0, y1);
+	}
+	int dx = x1 - x0;
+	int dy = y1 - y0;
+	int derror2 = std::abs(dy) * 2;
+	int error2 = 0;
+	int y = y0;
+	for (int x = x0; x <= x1; x++) {
+		if (steep) {
+			m_Target.set(y, x, color);
+		}
+		else {
+			m_Target.set(x, y, color);
+		}
+		error2 += derror2;
+		if (error2 > dx) {
+			y += (y1 > y0 ? 1 : -1);
+			error2 -= dx * 2;
+		}
+	}
+}
+
+void Renderer::DrawLine(const vec2f & v0, const vec2f & v1, const TGAColor & color)
+{
+	DrawLine(v0.x, v0.y, v1.x, v1.y, color);
+}
+
+void Renderer::DrawTriangleFrame(const triangle2Df & tri, const TGAColor & color)
+{
+	DrawLine(tri[0], tri[1], color);
+	DrawLine(tri[1], tri[2], color);
+	DrawLine(tri[2], tri[0], color);
+}
+
+void Renderer::RasterizeTriangle(const Vertex & v0, const Vertex & v1, const Vertex & v2, IShader & shader)
+{
+	triangle3Df tri = { v0.position,v1.position,v2.position };
+	triangle2Df _tri = drop_z(tri);
+	Bbox bbox = GetBbox(_tri, m_Target);
+
+	for (int x = bbox.minVec.x; x <= bbox.maxVec.x; x++) {
+		for (int y = bbox.minVec.y; y <= bbox.maxVec.y; y++) {
+			// 得到z深度值
+			vec3f P{ (float)x,(float)y,0.0f };
+			vec3f bc_screen = Barycentric(P, tri);
+			if (bc_screen.x < 0 || bc_screen.y < 0 || bc_screen.z < 0) continue;
+			for (int i = 0; i < 3; i++) P.z += tri.vertices[i].z * bc_screen[i];
+
+			// 调用 fragment shader 得到color
+			TGAColor color(0, 3);
+			shader.fragment(bc_screen, color);
+
+			if (m_ZBuffer[int(P.x + P.y * m_Width)] < P.z) {
+				m_ZBuffer[int(P.x + P.y * m_Width)] = P.z;
+				m_Target.set(P.x, P.y, color);
+			}
+		}
+	}
+
+}
+
+Bbox Renderer::GetBbox(const triangle2Df & tri, const TGAImage & image)
+{
+	vec2f minVec{ (float)(m_Width - 1), (float)(m_Height - 1) };
+	vec2f maxVec{ 0, 0 };
+	for (int i = 0; i < TRI_DIM; i++) {
+		minVec.x = std::max(0.0f, std::min(minVec.x, tri.vertices[i].x));
+		maxVec.x = std::min((float)(m_Width - 1), std::max(maxVec.x, tri.vertices[i].x));
+		minVec.y = std::max(0.0f, std::min(minVec.y, tri.vertices[i].y));
+		maxVec.y = std::min((float)(m_Height - 1), std::max(maxVec.y, tri.vertices[i].y));
+	}
+	return { minVec, maxVec };
+}
+
+vec3f Renderer::clip_to_screen(const vec4f & clip_coords, int width, int height)
+{
+	// 1. 透视除法：从齐次裁剪空间坐标 (x, y, z, w) 转换到 NDC
+	// 这个操作由 GPU 自动完成，但在软件渲染器中，我们需要手动实现
+	// 只有 w 不为 0 时才能进行除法，通常 w 在投影后不会是 0
+	if (clip_coords.w == 0.0f) {
+		// 如果 w == 0，表示该点在无穷远处，无法进行透视除法
+		// 这种情况通常需要特殊处理，但为了简单起见，可以返回一个特殊值
+		return { 0.0f, 0.0f, 0.0f };
+	}
+
+	vec3f ndc_coords;
+	ndc_coords.x = clip_coords.x / clip_coords.w;
+	ndc_coords.y = clip_coords.y / clip_coords.w;
+	ndc_coords.z = clip_coords.z / clip_coords.w;
+
+	// 此时 ndc_coords 的 x, y, z 分量都处于 [-1, 1] 的范围内
+	// x = -1 代表屏幕左侧，x = 1 代表屏幕右侧
+	// y = -1 代表屏幕底部，y = 1 代表屏幕顶部
+	// z = -1 代表 near plane，z = 1 代表 far plane
+
+	// 2. 视口变换：从 NDC 坐标映射到屏幕像素坐标
+	// 屏幕坐标系通常是：左上角 (0, 0)，x 轴向右，y 轴向下
+	// 而 NDC 的 y 轴是向上的，所以需要一个反转操作
+
+	vec3f screen_coords;
+
+	// 转换 x 坐标：
+	// ndc.x = -1 -> screen.x = 0
+	// ndc.x =  1 -> screen.x = width
+	// 变换公式为：screen.x = (ndc.x + 1) * 0.5 * width
+	screen_coords.x = (ndc_coords.x + 1.0f) * 0.5f * static_cast<float>(width);
+
+	// 转换 y 坐标（注意 y 轴方向）：
+	// ndc.y = -1 -> screen.y = height
+	// ndc.y =  1 -> screen.y = 0
+	// 变换公式为：screen.y = (1 - ndc.y) * 0.5 * height
+	screen_coords.y = (1.0f - ndc_coords.y) * 0.5f * static_cast<float>(height);
+
+	// 转换 z 坐标：
+	// z 坐标通常用于深度测试（Z-Buffer）
+	// ndc.z = -1 -> 0（近平面）
+	// ndc.z =  1 -> 1（远平面）
+	// 变换公式为：screen.z = (ndc.z + 1) * 0.5
+	screen_coords.z = (ndc_coords.z + 1.0f) * 0.5f;
+
+	return screen_coords;
+}
+
+bool Renderer::BackfaceCulling(const Vertex * screen_space_verts)
+{
+	// 在屏幕空间中，通过判断三角形的环绕顺序来剔除背面
+	vec3f v0_screen = screen_space_verts[0].position;
+	vec3f v1_screen = screen_space_verts[1].position;
+	vec3f v2_screen = screen_space_verts[2].position;
+	vec3f nn = (v2_screen - v0_screen) ^ (v1_screen - v0_screen);
+
+	// 如果叉乘的z分量为负，说明它背向我们 (在右手坐标系的屏幕空间中)
+	if (nn.z < 0) {
+		return true;
+	}
+	return false;
+}

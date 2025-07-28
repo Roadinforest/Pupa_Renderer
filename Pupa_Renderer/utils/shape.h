@@ -1,11 +1,32 @@
 ﻿#pragma once
 
 #include "utils/geometry.h" 
+#include "utils/vertex.h"
 #include <initializer_list>
 #include <algorithm>
 #include <cassert>
 
 constexpr int TRI_DIM = 3;
+
+struct Triangle
+{
+    Vertex vertices[3];
+
+	Triangle(std::initializer_list<Vertex> list) {
+		assert(list.size() == 3);
+		auto list_it = list.begin();
+		for (int i = 0; i < 3; i++) {
+			vertices[i] = *list_it;
+			list_it++;
+		}
+	}
+
+	Triangle() = default;
+
+	Vertex& operator[](int i) { return vertices[i]; }
+	const Vertex& operator[](int i) const { return vertices[i]; }
+};
+
 
 template <typename VertexType> // 顶点的类型是可变的
 struct triangle

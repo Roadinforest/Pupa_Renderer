@@ -59,6 +59,7 @@ struct TGAColor {
 	}
 
 	friend TGAColor operator *(float a, const TGAColor& c);
+	friend TGAColor operator *(const TGAColor& c , float a);
 	friend TGAColor& operator+=(TGAColor& c1, const TGAColor& c2);
 };
 
@@ -95,4 +96,5 @@ public:
 	void clear();
 };
 
+#define White TGAColor(255, 255, 255, 0)
 #endif //__IMAGE_H__

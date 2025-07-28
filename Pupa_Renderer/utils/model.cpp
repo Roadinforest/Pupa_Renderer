@@ -60,27 +60,45 @@ Model::Model(const std::string filename) {
 
 const TGAImage& Model::diffuse()  const { return diffusemap;  }
 const TGAImage& Model::specular() const { return specularmap; }
+
+Vertex Model::loadVertex(int iface, int nthvert)const
+{
+	Vertex vertex;
+	// 位置
+	vertex.position = vert(iface, nthvert);
+
+	// 纹理
+	vec2f t = uv(iface, nthvert);
+	vertex.texcoord = t;
+	vertex.color = diffuse().get(diffuse().get_width() * t.x, diffuse().get_height() * t.y);
+
+	// 顶点法线(模型空间中)
+	vertex.normal = normal(iface, nthvert);
+
+    return vertex;
+}
+
 int Model::nverts() const { return verts.size(); }
-int Model::nfaces() const { return facet_vrt.size()/3; }
+int Model::nfaces() const { return facet_vrt.size() / 3; }
 
 vec3f Model::vert(const int i) const {
-    return verts[i];
+	return verts[i];
 }
 
 vec3f Model::vert(const int iface, const int nthvert) const {
-    return verts[facet_vrt[iface*3+nthvert]];
+	return verts[facet_vrt[iface * 3 + nthvert]];
 }
 
-vec3f Model::normal(const vec2i &uvf) const {
-    TGAColor c = normalmap.get(uvf[0]*normalmap.get_width(), uvf[1]*normalmap.get_height());
-    return vec3f{(float)c.b,(float)c.g,(float)c.r} * 2.0f/255.0f - vec3f{1,1,1};
+vec3f Model::normal(const vec2i& uvf) const {
+	TGAColor c = normalmap.get(uvf[0] * normalmap.get_width(), uvf[1] * normalmap.get_height());
+	return vec3f{ (float)c.b,(float)c.g,(float)c.r } *2.0f / 255.0f - vec3f{ 1,1,1 };
 }
 
 vec2f Model::uv(const int iface, const int nthvert) const {
-    return tex[facet_tex[iface*3+nthvert]];
+	return tex[facet_tex[iface * 3 + nthvert]];
 }
 
 vec3f Model::normal(const int iface, const int nthvert) const {
-    return norms[facet_nrm[iface*3+nthvert]];
+	return norms[facet_nrm[iface * 3 + nthvert]];
 }
 

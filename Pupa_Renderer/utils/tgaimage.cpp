@@ -390,6 +390,10 @@ TGAColor operator *(float a, const TGAColor& c) {
     return result;
 }
 
+TGAColor operator *(const TGAColor& c, float a) {
+	return a * c;
+}
+
 TGAColor& operator+=(TGAColor& c1, const TGAColor& c2) {
 
     if (c1.bytespp == 1) {

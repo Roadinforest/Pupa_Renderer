@@ -192,7 +192,7 @@ template<int nrows, int ncols, typename T> struct mat {
 		return ret;
 	}
 
-	mat<ncols, nrows, T> identity() const {
+	static mat<ncols, nrows, T> identity() {
 		assert(ncols == nrows);
 		mat<ncols, ncols, T> ret;
 		for (int i = 0; i < ncols; i++)
@@ -251,3 +251,50 @@ template<typename T> struct dt<1, T> {
 
 using mat4 = mat<4, 4, float>;
 using mat3 = mat<3, 3, float>;
+
+// --- 维度转换辅助函数 (Embedding and Projection) ---
+
+/**
+ * @brief "Embeds" a vector into a higher dimension.
+ * @tparam dest_dim The dimension of the output vector.
+ * @tparam src_dim The dimension of the input vector.
+ * @tparam T The data type of the vectors.
+ * @param v The input vector to be embedded.
+ * @param fill The value to fill the new dimensions with. Defaults to 1.
+ * @return A new vector of dimension 'dest_dim'.
+ */
+template<int dest_dim, int src_dim, typename T>
+inline vec<dest_dim, T> embed(const vec<src_dim, T>& v, T fill = 1) {
+    // 确保目标维度高于或等于源维度
+    static_assert(dest_dim >= src_dim, "Embedding destination dimension must be >= source dimension.");
+
+    vec<dest_dim, T> ret;
+    for (int i = 0; i < src_dim; i++) {
+        ret[i] = v[i];
+    }
+    for (int i = src_dim; i < dest_dim; i++) {
+        ret[i] = fill;
+    }
+    return ret;
+}
+
+
+/**
+ * @brief "Projects" a vector to a lower dimension by dropping components.
+ * @tparam dest_dim The dimension of the output vector.
+ * @tparam src_dim The dimension of the input vector.
+ * @tparam T The data type of the vectors.
+ * @param v The input vector to be projected.
+ * @return A new vector of dimension 'dest_dim'.
+ */
+template<int dest_dim, int src_dim, typename T>
+inline vec<dest_dim, T> proj(const vec<src_dim, T>& v) {
+    // 确保目标维度低于或等于源维度
+    static_assert(dest_dim <= src_dim, "Projection destination dimension must be <= source dimension.");
+
+    vec<dest_dim, T> ret;
+    for (int i = 0; i < dest_dim; i++) {
+        ret[i] = v[i];
+    }
+    return ret;
+}

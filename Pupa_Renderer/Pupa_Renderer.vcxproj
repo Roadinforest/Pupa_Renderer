@@ -137,13 +137,20 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="src\shaders\FlatShader.h" />
+    <ClInclude Include="src\shaders\IShader.h" />
+    <ClInclude Include="src\Renderer.h" />
     <ClInclude Include="src\Renderer2D.h" />
     <ClInclude Include="utils\geometry.h" />
     <ClInclude Include="utils\model.h" />
     <ClInclude Include="utils\shape.h" />
     <ClInclude Include="utils\tgaimage.h" />
+    <ClInclude Include="utils\uniforms.h" />
+    <ClInclude Include="utils\vertex.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\shaders\FlatShader.cpp" />
+    <ClCompile Include="src\Renderer.cpp" />
     <ClCompile Include="src\Renderer2D.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="utils\model.cpp" />

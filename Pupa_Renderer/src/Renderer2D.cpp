@@ -13,7 +13,7 @@ Renderer2D::Renderer2D(TGAImage& target)
 	z_Buffer = new float[width * height];
 
 	// 记得全部初始化为负无穷
-	float negative_flt_max = -std::numeric_limits<float>::max();
+	constexpr float negative_flt_max = -std::numeric_limits<float>::max();
 	std::fill(z_Buffer, z_Buffer + (width * height), negative_flt_max);
 }
 
