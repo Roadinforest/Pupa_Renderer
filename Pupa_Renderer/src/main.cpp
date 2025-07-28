@@ -1,4 +1,4 @@
-#include "utils/tgaimage.h"
+﻿#include "utils/tgaimage.h"
 #include "Renderer2D.h" 
 #include <iostream>
 #include <vector>
@@ -15,6 +15,6 @@ int main(int argc, char** argv)
 	Renderer2D renderer(image);
 	renderer.DrawModel("obj/african_head.obj");
 	image.flip_vertically(); // i want to have the origin at the left bottom corner of the image
-	image.write_tga_file("output/output_Chapter3.tga");
+	image.write_tga_file("output/output_Chapter3_HW_withTexture.tga");
 	return 0;
 }

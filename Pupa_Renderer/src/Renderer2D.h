@@ -1,10 +1,10 @@
-#pragma once
+ï»¿#pragma once
 
 #include "utils/tgaimage.h"
 #include "utils/shape.h" 
 #include "utils/Model.h" 
 
-#define DRAWMETHOD DrawType::Bbox   //»­Èı½ÇĞÎ·½Ê½
+#define DRAWMETHOD DrawType::Bbox   //ç”»ä¸‰è§’å½¢æ–¹å¼
 
 struct TGAColor;
 
@@ -25,59 +25,78 @@ public:
     void DrawTriangleFrame(const triangle2Df& tri, const TGAColor& color);
     void DrawModel(const char* objFilePath);
 
-    template<DrawType t>
-    void DrawTriangle(const triangle3Df& tri, const TGAColor& color)
-    {
-        if constexpr(t == DrawType::Bbox)
-        {
-            DrawTriangleBbox(tri, color);
-        }
-        else if constexpr(t==DrawType::Scan)
-        {
-            DrawTriangleScan(tri, color);
-        }
-    }
+	template<DrawType t>
+	void DrawTriangle(const triangle3Df& tri, const TGAColor& color)
+	{
+		if constexpr (t == DrawType::Bbox)
+		{
+			DrawTriangleBbox(tri, color);
+		}
+		else if constexpr (t == DrawType::Scan)
+		{
+			DrawTriangleScan(tri, color);
+		}
+	}
 
-    template<DrawType t>
-    void DrawTriangle(const triangle2Df& tri, const TGAColor& color)
-    {
-        if constexpr(t == DrawType::Bbox)
-        {
-            DrawTriangleBbox(tri, color);
-        }
-        else if constexpr(t==DrawType::Scan)
-        {
-            DrawTriangleScan(tri, color);
-        }
-    }
+	template<DrawType t>
+	void DrawTriangle(const triangle2Df*& tri, const TGAColor*& color)
+	{
+		if constexpr (t == DrawType::Bbox)
+		{
+			DrawTriangleBbox(tri, color);
+		}
+		else if constexpr (t == DrawType::Scan)
+		{
+			DrawTriangleScan(tri, color);
+		}
+	}
 
+
+	template<DrawType t>
+	void DrawTriangle(const triangle3Df& tri,const TGAColor* ver_color,const vec3f* nor)
+	{
+		if constexpr (t == DrawType::Bbox)
+		{
+			DrawTriangleBbox(tri, ver_color, nor);
+		}
+		else if constexpr (t == DrawType::Scan)
+		{
+			DrawTriangleScan(tri, ver_color, nor);
+		}
+	}
 
 private:
-    void DrawTriangleBbox(const triangle2Df& tri, const TGAColor& color);
-    void DrawTriangleScan(const triangle2Df& tri, const TGAColor& color);
+	// 2D Draw Triangle
+	void DrawTriangleBbox(const triangle2Df & tri, const TGAColor & color);
+	void DrawTriangleScan(const triangle2Df & tri, const TGAColor & color);
 
-    void DrawTriangleBbox(const triangle3Df& tri, const TGAColor& color);
-    void DrawTriangleScan(const triangle3Df& tri, const TGAColor& color);
+	// 3D Draw Triangle
+	void DrawTriangleBbox(const triangle3Df & tri, const TGAColor & color);
+	void DrawTriangleScan(const triangle3Df & tri, const TGAColor & color);
 
-    Bbox GetBbox(const triangle2Df& tri, const TGAImage& image);
+	// 3D Texture
+	void DrawTriangleBbox(const triangle3Df & tri, const TGAColor * ver_color, const vec3f * nor);
+	void DrawTriangleScan(const triangle3Df & tri, const TGAColor * ver_color, const vec3f * nor);
 
-	template<int n> 
-	vec3f Barycentric(const vec<n, float>& P, const triangle<vec<n, float>>& tri)
+	Bbox GetBbox(const triangle2Df & tri, const TGAImage & image);
+
+	template<int n>
+	vec3f Barycentric(const vec<n, float>&P, const triangle<vec<n, float>>&tri)
 	{
 		const auto& [A, B, C] = tri.vertices;
 
-		// ¹¹½¨ÓÃÓÚ²æ³ËµÄÁ½¸öÏòÁ¿
-		// µÚÒ»¸öÏòÁ¿ÊÇ (AC_x, AB_x, PA_x)
-		// µÚ¶ş¸öÏòÁ¿ÊÇ (AC_y, AB_y, PA_y)
-		// ÎŞÂÛÊäÈëÊÇ2D»¹ÊÇ3D£¬ÎÒÃÇÖ»¹ØĞÄËüÃÇµÄÇ°Á½¸öÎ¬¶È(x, y)À´¼ÆËã²æ³ËµÄz·ÖÁ¿
+		// æ„å»ºç”¨äºå‰ä¹˜çš„ä¸¤ä¸ªå‘é‡
+		// ç¬¬ä¸€ä¸ªå‘é‡æ˜¯ (AC_x, AB_x, PA_x)
+		// ç¬¬äºŒä¸ªå‘é‡æ˜¯ (AC_y, AB_y, PA_y)
+		// æ— è®ºè¾“å…¥æ˜¯2Dè¿˜æ˜¯3Dï¼Œæˆ‘ä»¬åªå…³å¿ƒå®ƒä»¬çš„å‰ä¸¤ä¸ªç»´åº¦(x, y)æ¥è®¡ç®—å‰ä¹˜çš„zåˆ†é‡
 		vec3f s0 = { C.x - A.x, B.x - A.x, A.x - P.x };
 		vec3f s1 = { C.y - A.y, B.y - A.y, A.y - P.y };
 
-		// Ö´ĞĞ²æ³Ë
+		// æ‰§è¡Œå‰ä¹˜
 		vec3f u = s0 ^ s1;
 
-		// ¼ì²éÈı½ÇĞÎÊÇ·ñÍË»¯ (Ãæ»ı½Ó½üÓÚ0)
-		// u.z ÔÚ¼¸ºÎÉÏÓëÈı½ÇĞÎ ABC Ãæ»ıµÄÁ½±¶³ÉÕı±È(¼ÆËãºóµÃµ½)
+		// æ£€æŸ¥ä¸‰è§’å½¢æ˜¯å¦é€€åŒ– (é¢ç§¯æ¥è¿‘äº0)
+		// u.z åœ¨å‡ ä½•ä¸Šä¸ä¸‰è§’å½¢ ABC é¢ç§¯çš„ä¸¤å€æˆæ­£æ¯”(è®¡ç®—åå¾—åˆ°)
 		if (std::abs(u.z) < 1e-5) {
 			return { -1.f, 1.f, 1.f };
 		}
@@ -89,9 +108,9 @@ private:
 		};
 	}
 
-	bool InsideTri(const vec2i& point, const triangle2Df& tri);
+	bool InsideTri(const vec2i & point, const triangle2Df & tri);
 
-	// ½«objÖĞ×ø±êx£¬y£¨-1,+1£©×ª»¯ÎªimageµÄ×ø±ê£¬z²»±ä
+	// å°†objä¸­åæ ‡xï¼Œyï¼ˆ-1,+1ï¼‰è½¬åŒ–ä¸ºimageçš„åæ ‡ï¼Œzä¸å˜
 	inline vec3f world2screen(vec3f v) {
 		return vec3f(int((v.x + 1.) * width / 2. + .5), int((v.y + 1.) * height / 2. + .5), v.z);
 	}
@@ -100,4 +119,5 @@ private:
 	TGAImage& m_Target;
 	int width, height;
 	float* z_Buffer;
+	vec3f light_dir;
 };

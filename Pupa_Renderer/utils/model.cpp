@@ -1,4 +1,4 @@
-#include <sstream>
+ï»¿#include <sstream>
 #include "model.h"
 
 Model::Model(const std::string filename) {
@@ -13,27 +13,27 @@ Model::Model(const std::string filename) {
         std::getline(in, line);
         std::istringstream iss(line.c_str());
         char trash;
-        if (!line.compare(0, 2, "v ")) {
+        if (!line.compare(0, 2, "v ")) {           // vertex é¡¶ç‚¹ä½ç½®
             iss >> trash;
             vec3f v;
             for (int i : {0,1,2}) iss >> v[i];
             verts.push_back(v);
-        } else if (!line.compare(0, 3, "vn ")) {
+        } else if (!line.compare(0, 3, "vn ")) {   // vertex æ³•çº¿æ–¹å‘
             iss >> trash >> trash;
             vec3f n;
             for (int i : {0,1,2}) iss >> n[i];
             norms.push_back(normalized(n));
-        } else if (!line.compare(0, 3, "vt ")) {
+        } else if (!line.compare(0, 3, "vt ")) {   // texture çº¹ç†åæ ‡
             iss >> trash >> trash;
             vec2f uv;
             for (int i : {0,1}) iss >> uv[i];
             tex.push_back({uv.x, 1-uv.y});
-        }  else if (!line.compare(0, 2, "f ")) {
+        }  else if (!line.compare(0, 2, "f ")) {   // face ä¸‰è§’é¢æ•°æ®é›†åˆ
             int f,t,n, cnt = 0;
             iss >> trash;
 			//f 24/1/24 25/2/25 26/3/26
             while (iss >> f >> trash >> t >> trash >> n) {
-                facet_vrt.push_back(--f); // ObjË÷Òı´Ó1¿ªÊ¼£¬ÕâÀïÒª-1²ÅÄÜ¶ÔÓ¦µÃÉÏ
+                facet_vrt.push_back(--f); // Objç´¢å¼•ä»1å¼€å§‹ï¼Œè¿™é‡Œè¦-1æ‰èƒ½å¯¹åº”å¾—ä¸Š
                 facet_tex.push_back(--t);
                 facet_nrm.push_back(--n);
                 cnt++;

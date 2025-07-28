@@ -1,4 +1,4 @@
-#include "Renderer2D.h"
+﻿#include "Renderer2D.h"
 #include <cmath> 
 #include <algorithm> 
 
@@ -7,10 +7,12 @@ Renderer2D::Renderer2D(TGAImage& target)
 {
 	width = target.get_width();
 	height = target.get_height();
+	light_dir = { 0,0,-1 };
+	light_dir = normalized(light_dir);
 
-	z_Buffer = new float[width*height];
+	z_Buffer = new float[width * height];
 
-	// �ǵ�ȫ����ʼ��Ϊ������
+	// 记得全部初始化为负无穷
 	float negative_flt_max = -std::numeric_limits<float>::max();
 	std::fill(z_Buffer, z_Buffer + (width * height), negative_flt_max);
 }
@@ -20,7 +22,7 @@ Renderer2D::~Renderer2D()
 	delete z_Buffer;
 }
 
-// ʹ�� Bresenham �㷨����
+// 使用 Bresenham 算法画线
 void Renderer2D::DrawLine(int x0, int y0, int x1, int y1, const TGAColor& color) {
 	bool steep = false;
 	if (std::abs(x0 - x1) < std::abs(y0 - y1)) {
@@ -68,23 +70,53 @@ void Renderer2D::DrawModel(const char* objFilePath)
 {
 	Model* model = new Model(objFilePath);
 
-	vec3f light_dir{ 0,0,-1 };
+	/* 关于Phong Shading的一个假设：我们应该用变换将model的法线转换为world的法线 */
+	/* 对的，我们这个地方缺一步从model转到world的变换矩阵 */
+    //mat4 m_ModelMatrix = mat4::identity(); 
+    //mat4 normalMatrix = m_ModelMatrix.invert_transpose();
 
 	for (int i = 0; i < model->nfaces(); i++) {
 		vec3f screen_coords[3];
 		vec3f world_coords[3];
+		vec2f tex_coords[3];
+		TGAColor ver_colors[3];
+		vec3f model_norms[3];
+		vec3f ver_world_norms[3];
+
+		// Load data 
 		for (int j = 0; j < 3; j++) {
+			// 坐标
 			vec3f v = model->vert(i, j);
-			screen_coords[j] = world2screen(v);
 			world_coords[j] = v;
+			screen_coords[j] = world2screen(v);
+
+			// 纹理
+			vec2f t = model->uv(i, j);
+			tex_coords[j] = t;
+			TGAColor color = model->diffuse().get(model->diffuse().get_width() * t.x, model->diffuse().get_height() * t.y);
+			ver_colors[j] = color;
+
+			// 顶点法线
+			vec3f n = model->normal(i, j);
+			model_norms[j] = n;
+			
+			//ver_world_norms[j] = normalMatrix * n;
+			//ver_world_norms[j] = normalized(ver_world_norms[j]);
 		}
+
+		// 平面法线
 		vec3f n = (world_coords[2] - world_coords[0]) ^ (world_coords[1] - world_coords[0]);
 		n = normalized<3, float>(n);
 
-		float intensity = n * light_dir;
+		//light_dir = { 1,0,0 };
+		//float intensity = n * light_dir;
+		float intensity = 1;
+
 		if (intensity > 0) {
 			triangle tri{ screen_coords[0], screen_coords[1], screen_coords[2] };
-			DrawTriangle<DRAWMETHOD>(tri, TGAColor(intensity * 255, intensity * 255, intensity * 255, 255));
+
+			//DrawTriangle<DRAWMETHOD>(tri, TGAColor(intensity * 255, intensity * 255, intensity * 255, 255));
+			DrawTriangle<DRAWMETHOD>(tri, ver_colors, model_norms);   //启用Phong Shading失败 
 		}
 	}
 	delete model;
@@ -164,6 +196,12 @@ void Renderer2D::DrawTriangleScan(const triangle3Df& _tri, const TGAColor& color
 		}
 	}
 }
+
+void Renderer2D::DrawTriangleScan(const triangle3Df& tri, const TGAColor* ver_colorj, const vec3f* nor)
+{
+	throw "Error: Renderer2D::DrawTriangleScan is not yet implemented.";
+}
+
 void Renderer2D::DrawTriangleBbox(const triangle2Df& tri, const TGAColor& color)
 {
 	Bbox bbox = GetBbox(tri, m_Target);
@@ -184,28 +222,77 @@ void Renderer2D::DrawTriangleBbox(const triangle3Df& tri, const TGAColor& color)
 	for (int x = bbox.minVec.x; x <= bbox.maxVec.x; x++) {
 		for (int y = bbox.minVec.y; y <= bbox.maxVec.y; y++) {
 			vec3f P{ (float)x,(float)y,0.0f };
-            vec3f bc_screen  = Barycentric(P,tri);
-            if (bc_screen.x<0 || bc_screen.y<0 || bc_screen.z<0) continue;
-            P.z = 0;
-            for (int i=0; i<3; i++) P.z += tri.vertices[i].z*bc_screen[i]; //ͨ����������õ�z
-            if (z_Buffer[int(P.x+P.y*width)]<P.z) {
-                z_Buffer[int(P.x+P.y*width)] = P.z;
-                m_Target.set(P.x, P.y, color);
-            }
+			vec3f bc_screen = Barycentric(P, tri);
+			if (bc_screen.x < 0 || bc_screen.y < 0 || bc_screen.z < 0) continue;
+			P.z = 0;
+			for (int i = 0; i < 3; i++) P.z += tri.vertices[i].z * bc_screen[i]; //通过重心坐标得到z
+			if (z_Buffer[int(P.x + P.y * width)] < P.z) {
+				z_Buffer[int(P.x + P.y * width)] = P.z;
+				m_Target.set(P.x, P.y, color);
+			}
 		}
 	}
 }
 
+void Renderer2D::DrawTriangleBbox(const triangle3Df& tri, const TGAColor* ver_color, const vec3f* nor)
+{
+	triangle2Df _tri = drop_z(tri);
+	Bbox bbox = GetBbox(_tri, m_Target);
 
-// --- �ڲ���������ʵ�� ---
+	for (int x = bbox.minVec.x; x <= bbox.maxVec.x; x++) {
+		for (int y = bbox.minVec.y; y <= bbox.maxVec.y; y++) {
+			vec3f P{ (float)x,(float)y,0.0f };
+			vec3f bc_screen = Barycentric(P, tri);
+			if (bc_screen.x < 0 || bc_screen.y < 0 || bc_screen.z < 0) continue;
+			P.z = 0;
+
+			// 得到z深度值
+			for (int i = 0; i < 3; i++) P.z += tri.vertices[i].z * bc_screen[i];
+
+			// 得到颜色插值
+			// 只对原始颜色（纹理颜色）进行插值，不含光照
+			TGAColor color(0, 3); // 确保初始化为 RGBA
+			for (int i = 0; i < 3; i++) color += bc_screen[i] * ver_color[i];
+
+			// === Phong Shading ===
+			float intensity = 100.0f; // 默认强度为 1
+			if (nor) {
+				vec3f interpolated_normal = { 0, 0, 0 };
+
+				for (int i = 0; i < 3; i++) {  // 第i个顶点 
+					for (int j = 0; j < 3; j++) { // 第j维度
+						interpolated_normal[j] += bc_screen[i] * nor[i][j];
+					}
+				}
+
+				// 对插值后的法线进行归一化 
+				interpolated_normal = normalized<3, float>(interpolated_normal);
+				// 计算光照强度
+				intensity = interpolated_normal * light_dir;
+				// 确保强度为正，避免负值颜色
+				intensity = std::max(0.0f, intensity);
+			}
+
+			// 将光照强度应用到插值后的颜色上
+			//color = intensity * color;
+
+			if (z_Buffer[int(P.x + P.y * width)] < P.z) {
+				z_Buffer[int(P.x + P.y * width)] = P.z;
+				m_Target.set(P.x, P.y, color);
+			}
+		}
+	}
+}
+
+// --- 内部辅助函数实现 ---
 
 Bbox Renderer2D::GetBbox(const triangle2Df& tri, const TGAImage& image)
 {
-	vec2f minVec{ (float)(width - 1), (float)(height- 1) };
+	vec2f minVec{ (float)(width - 1), (float)(height - 1) };
 	vec2f maxVec{ 0, 0 };
 	for (int i = 0; i < TRI_DIM; i++) {
 		minVec.x = std::max(0.0f, std::min(minVec.x, tri.vertices[i].x));
-		maxVec.x = std::min((float)(width- 1), std::max(maxVec.x, tri.vertices[i].x));
+		maxVec.x = std::min((float)(width - 1), std::max(maxVec.x, tri.vertices[i].x));
 		minVec.y = std::max(0.0f, std::min(minVec.y, tri.vertices[i].y));
 		maxVec.y = std::min((float)(height - 1), std::max(maxVec.y, tri.vertices[i].y));
 	}
@@ -214,6 +301,6 @@ Bbox Renderer2D::GetBbox(const triangle2Df& tri, const TGAImage& image)
 
 bool Renderer2D::InsideTri(const vec2i& point, const triangle2Df& tri)
 {
-	vec3f bc_screen = Barycentric(float_cast(point),tri);
+	vec3f bc_screen = Barycentric(float_cast(point), tri);
 	return bc_screen.x >= 0 && bc_screen.y >= 0 && bc_screen.z >= 0;
 }

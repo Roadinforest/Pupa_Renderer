@@ -1,4 +1,4 @@
-#ifndef __IMAGE_H__
+﻿#ifndef __IMAGE_H__
 #define __IMAGE_H__
 
 #include <fstream>
@@ -57,8 +57,10 @@ struct TGAColor {
 		}
 		return *this;
 	}
-};
 
+	friend TGAColor operator *(float a, const TGAColor& c);
+	friend TGAColor& operator+=(TGAColor& c1, const TGAColor& c2);
+};
 
 class TGAImage {
 protected:
@@ -67,29 +69,29 @@ protected:
 	int height;
 	int bytespp;
 
-	bool   load_rle_data(std::ifstream &in);
-	bool unload_rle_data(std::ofstream &out);
+	bool   load_rle_data(std::ifstream& in);
+	bool unload_rle_data(std::ofstream& out);
 public:
 	enum Format {
-		GRAYSCALE=1, RGB=3, RGBA=4
+		GRAYSCALE = 1, RGB = 3, RGBA = 4
 	};
 
 	TGAImage();
 	TGAImage(int w, int h, int bpp);
-	TGAImage(const TGAImage &img);
-	bool read_tga_file(const char *filename);
-	bool write_tga_file(const char *filename, bool rle=true);
+	TGAImage(const TGAImage& img);
+	bool read_tga_file(const char* filename);
+	bool write_tga_file(const char* filename, bool rle = true);
 	bool flip_horizontally();
 	bool flip_vertically();
 	bool scale(int w, int h);
 	TGAColor get(int x, int y)const;
 	bool set(int x, int y, TGAColor c);
 	~TGAImage();
-	TGAImage & operator =(const TGAImage &img);
+	TGAImage& operator =(const TGAImage& img);
 	int get_width()const;
 	int get_height()const;
 	int get_bytespp()const;
-	unsigned char *buffer();
+	unsigned char* buffer();
 	void clear();
 };
 

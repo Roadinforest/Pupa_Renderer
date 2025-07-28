@@ -1,67 +1,70 @@
-#pragma once
+ï»¿#pragma once
 
 #include "utils/geometry.h" 
-#include <array>
 #include <initializer_list>
 #include <algorithm>
 #include <cassert>
 
 constexpr int TRI_DIM = 3;
 
-template <typename VertexType> // ¶¥µãµÄÀàĞÍÊÇ¿É±äµÄ
+template <typename VertexType> // é¡¶ç‚¹çš„ç±»å‹æ˜¯å¯å˜çš„
 struct triangle
 {
-    std::array<VertexType, 3> vertices;
+    VertexType vertices[3];
 
-    triangle(std::initializer_list<VertexType> list) {
-        assert(list.size() == 3);
-        std::copy(list.begin(), list.end(), vertices.begin());
-    }
+	triangle(std::initializer_list<VertexType> list) {
+		assert(list.size() == 3);
+		auto list_it = list.begin();
+		for (int i = 0; i < 3; i++) {
+			vertices[i] = *list_it;
+			list_it++;
+		}
+	}
 
-    triangle() = default;
+	triangle() = default;
 
 	VertexType& operator[](int i) { return vertices[i]; }
 	const VertexType& operator[](int i) const { return vertices[i]; }
 };
 
-// Ê¹ÓÃ using ±ğÃûÀ´¶¨Òå¾ßÌåµÄÈı½ÇĞÎÀàĞÍ
-using triangle2Df = triangle<vec2f>; // ÆÁÄ»¿Õ¼äµÄ¸¡µãÈı½ÇĞÎ
-using triangle3Df = triangle<vec3f>; // ÊÀ½ç¿Õ¼äµÄÈıÎ¬Èı½ÇĞÎ
-using triangle2Di = triangle<vec2i>; // ÆÁÄ»¿Õ¼äµÄÕûÊıÈı½ÇĞÎ (ÓÃÓÚ¹âÕ¤»¯)
-using triangle4Df = triangle<vec4f>; // Æë´Î×ø±ê¿Õ¼äµÄÈı½ÇĞÎ
+// ä½¿ç”¨ using åˆ«åæ¥å®šä¹‰å…·ä½“çš„ä¸‰è§’å½¢ç±»å‹
+using triangle2Df = triangle<vec2f>; // å±å¹•ç©ºé—´çš„æµ®ç‚¹ä¸‰è§’å½¢
+using triangle3Df = triangle<vec3f>; // ä¸–ç•Œç©ºé—´çš„ä¸‰ç»´ä¸‰è§’å½¢
+using triangle2Di = triangle<vec2i>; // å±å¹•ç©ºé—´çš„æ•´æ•°ä¸‰è§’å½¢ (ç”¨äºå…‰æ …åŒ–)
+using triangle4Df = triangle<vec4f>; // é½æ¬¡åæ ‡ç©ºé—´çš„ä¸‰è§’å½¢
 
 template<typename T>
 inline triangle<vec<2, T>> drop_z(const triangle<vec<3, T>>& tri3d)
 {
-    return triangle<vec<2, T>>{
-        { tri3d[0].x, tri3d[0].y },
-        { tri3d[1].x, tri3d[1].y },
-        { tri3d[2].x, tri3d[2].y }
-    };
+	return triangle<vec<2, T>>{
+		{ tri3d[0].x, tri3d[0].y },
+		{ tri3d[1].x, tri3d[1].y },
+		{ tri3d[2].x, tri3d[2].y }
+	};
 }
 
 template<int n>
 inline triangle<vec<n, int>> pixel_cast(const triangle<vec<n, float>>& tri_f)
 {
-    triangle<vec<n, int>> tri_i;
-    for (int i = 0; i < 3; ++i) { 
-        for (int j = 0; j < n; ++j) { 
-            tri_i[i][j] = static_cast<int>(tri_f[i][j] + 0.5f);
-        }
-    }
-    return tri_i;
+	triangle<vec<n, int>> tri_i;
+	for (int i = 0; i < 3; ++i) {
+		for (int j = 0; j < n; ++j) {
+			tri_i[i][j] = static_cast<int>(tri_f[i][j] + 0.5f);
+		}
+	}
+	return tri_i;
 }
 
 template<int n>
 inline triangle<vec<n, float>> float_cast(const triangle<vec<n, int>>& tri_i)
 {
-    triangle<vec<n, float>> tri_f;
-    for (int i = 0; i < 3; ++i) {
-        for (int j = 0; j < n; ++j) {
-            tri_f[i][j] = static_cast<float>(tri_i[i][j]);
-        }
-    }
-    return tri_f;
+	triangle<vec<n, float>> tri_f;
+	for (int i = 0; i < 3; ++i) {
+		for (int j = 0; j < n; ++j) {
+			tri_f[i][j] = static_cast<float>(tri_i[i][j]);
+		}
+	}
+	return tri_f;
 }
 
 struct Bbox

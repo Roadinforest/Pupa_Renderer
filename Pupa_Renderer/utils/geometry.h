@@ -1,17 +1,17 @@
-#pragma once
+ï»¿#pragma once
 #include <cmath>
 #include <cassert>
 #include <iostream>
 #include <initializer_list>
 
-// --- vec ·ºĞÍ¶¨Òå ---
+// --- vec æ³›å‹å®šä¹‰ ---
 template<int n, typename T> struct vec {
-	T data[n] = {}; // Ê¹ÓÃ {} ½øĞĞÖµ³õÊ¼»¯£¬¶ÔËùÓĞÀàĞÍ¶¼°²È«
+	T data[n] = {}; // ä½¿ç”¨ {} è¿›è¡Œå€¼åˆå§‹åŒ–ï¼Œå¯¹æ‰€æœ‰ç±»å‹éƒ½å®‰å…¨
 
 	T& operator[](const int i) { assert(i >= 0 && i < n); return data[i]; }
 	const T& operator[](const int i) const { assert(i >= 0 && i < n); return data[i]; }
 
-	vec() = default; // Ìí¼ÓÄ¬ÈÏ¹¹Ôìº¯Êı
+	vec() = default; // æ·»åŠ é»˜è®¤æ„é€ å‡½æ•°
 	vec(std::initializer_list<T> list) {
 		assert(list.size() == n && "Initializer list size must match vector dimension!");
 		int i = 0;
@@ -21,7 +21,7 @@ template<int n, typename T> struct vec {
 	}
 };
 
-// --- vec ÔËËã·ûÖØÔØ ---
+// --- vec è¿ç®—ç¬¦é‡è½½ ---
 
 template<int n, typename T> T operator*(const vec<n, T>& lhs, const vec<n, T>& rhs) {
 	T ret = T(0);
@@ -64,7 +64,7 @@ template<int n, typename T> std::ostream& operator<<(std::ostream& out, const ve
 	return out;
 }
 
-// --- vec ÌØ»¯°æ±¾ ---
+// --- vec ç‰¹åŒ–ç‰ˆæœ¬ ---
 
 template<typename T> struct vec<2, T> {
 	T x = 0, y = 0;
@@ -112,7 +112,7 @@ vec<N, int> int_cast(const vec<N, float>& _vec)
 	return vec_f;
 }
 
-// --- ÀàĞÍ±ğÃû ---
+// --- ç±»å‹åˆ«å ---
 
 using vec2f = vec<2, float>;
 using vec3f = vec<3, float>;
@@ -122,7 +122,7 @@ using vec3i = vec<3, int>;
 using vec4i = vec<4, int>;
 
 
-// --- ÊµÓÃº¯Êı ---
+// --- å®ç”¨å‡½æ•° ---
 
 template<int n, typename T> T norm_squared(const vec<n, T>& v) {
 	return v * v;
@@ -146,7 +146,7 @@ template<typename T> vec<3, T> operator^(const vec<3, T>& lhs, const vec<3, T>& 
 }
 
 
-// --- mat ·ºĞÍ¶¨Òå ---
+// --- mat æ³›å‹å®šä¹‰ ---
 template<int n, typename T> struct dt;
 
 template<int nrows, int ncols, typename T> struct mat {
@@ -191,9 +191,17 @@ template<int nrows, int ncols, typename T> struct mat {
 				ret[i][j] = rows[j][i];
 		return ret;
 	}
+
+	mat<ncols, nrows, T> identity() const {
+		assert(ncols == nrows);
+		mat<ncols, ncols, T> ret;
+		for (int i = 0; i < ncols; i++)
+				ret[i][i] = 1;
+		return ret;
+	}
 };
 
-// --- mat ÔËËã·ûÖØÔØ ---
+// --- mat è¿ç®—ç¬¦é‡è½½ ---
 
 template<int nrows, int ncols, typename T> vec<nrows, T> operator*(const mat<nrows, ncols, T>& lhs, const vec<ncols, T>& rhs) {
 	vec<nrows, T> ret;
@@ -226,7 +234,7 @@ template<int nrows, int ncols, typename T> std::ostream& operator<<(std::ostream
 	return out;
 }
 
-// --- ĞĞÁĞÊ½Ä£°åÔª±à³Ì ---
+// --- è¡Œåˆ—å¼æ¨¡æ¿å…ƒç¼–ç¨‹ ---
 template<int n, typename T> struct dt {
 	static T det(const mat<n, n, T>& src) {
 		T ret = 0;

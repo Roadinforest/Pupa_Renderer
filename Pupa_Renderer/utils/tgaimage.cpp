@@ -1,4 +1,4 @@
-#include <iostream>
+﻿#include <iostream>
 #include <fstream>
 #include <string.h>
 #include <time.h>
@@ -348,5 +348,68 @@ bool TGAImage::scale(int w, int h) {
 	width = w;
 	height = h;
 	return true;
+}
+
+TGAColor operator *(float a, const TGAColor& c) {
+    // 创建一个新的 TGAColor 对象来存储结果
+    TGAColor result;
+    
+    // bytespp 应该与原始颜色相同
+    result.bytespp = c.bytespp;
+    
+    // 如果颜色分量是 1 字节（灰度），则只处理第一个字节
+    if (result.bytespp == 1) {
+        // 将 unsigned char 转换为 float 进行乘法运算
+        float new_val = static_cast<float>(c.raw[0]) * a;
+        // 确保结果在 [0, 255] 范围内
+        new_val = std::max(0.0f, std::min(255.0f, new_val));
+        // 转换回 unsigned char
+        result.raw[0] = static_cast<unsigned char>(new_val);
+    } 
+    // 如果颜色分量是 3 或 4 字节
+    else if (result.bytespp >= 3) {
+        // 分别对每个颜色分量进行乘法运算
+        float new_b = static_cast<float>(c.b) * a;
+        float new_g = static_cast<float>(c.g) * a;
+        float new_r = static_cast<float>(c.r) * a;
+        // 对每个分量进行范围限制，防止溢出
+        result.b = static_cast<unsigned char>(std::max(0.0f, std::min(255.0f, new_b)));
+        result.g = static_cast<unsigned char>(std::max(0.0f, std::min(255.0f, new_g)));
+        result.r = static_cast<unsigned char>(std::max(0.0f, std::min(255.0f, new_r)));
+
+        // 如果有 alpha 通道，也进行处理
+        if (result.bytespp == 4) {
+            float new_a = static_cast<float>(c.a) * a;
+            result.a = static_cast<unsigned char>(std::max(0.0f, std::min(255.0f, new_a)));
+        } else {
+            // 如果没有 alpha 通道，可以保持为 255（不透明）
+            result.a = 255;
+        }
+    }
+
+    return result;
+}
+
+TGAColor& operator+=(TGAColor& c1, const TGAColor& c2) {
+
+    if (c1.bytespp == 1) {
+        int new_val = static_cast<int>(c1.raw[0]) + static_cast<int>(c2.raw[0]);
+        c1.raw[0] = static_cast<unsigned char>(std::min(255, new_val));
+    } else {
+        int new_b = static_cast<int>(c1.b) + static_cast<int>(c2.b);
+        int new_g = static_cast<int>(c1.g) + static_cast<int>(c2.g);
+        int new_r = static_cast<int>(c1.r) + static_cast<int>(c2.r);
+        
+        c1.b = static_cast<unsigned char>(std::min(255, new_b));
+        c1.g = static_cast<unsigned char>(std::min(255, new_g));
+        c1.r = static_cast<unsigned char>(std::min(255, new_r));
+        
+        if (c1.bytespp == 4) {
+            int new_a = static_cast<int>(c1.a) + static_cast<int>(c2.a);
+            c1.a = static_cast<unsigned char>(std::min(255, new_a));
+        }
+    }
+    
+    return c1;
 }
 
