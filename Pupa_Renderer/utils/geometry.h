@@ -4,6 +4,10 @@
 #include <iostream>
 #include <initializer_list>
 
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
 // --- vec 泛型定义 ---
 template<int n, typename T> struct vec {
 	T data[n] = {}; // 使用 {} 进行值初始化，对所有类型都安全

@@ -48,7 +48,6 @@ struct triangle
 	const VertexType& operator[](int i) const { return vertices[i]; }
 };
 
-// 使用 using 别名来定义具体的三角形类型
 using triangle2Df = triangle<vec2f>; // 屏幕空间的浮点三角形
 using triangle3Df = triangle<vec3f>; // 世界空间的三维三角形
 using triangle2Di = triangle<vec2i>; // 屏幕空间的整数三角形 (用于光栅化)

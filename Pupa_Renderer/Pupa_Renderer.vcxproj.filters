@@ -23,6 +23,7 @@
     <ClInclude Include="src\shaders\FlatShader.h" />
     <ClInclude Include="utils\vertex.h" />
     <ClInclude Include="utils\uniforms.h" />
+    <ClInclude Include="utils\quaternion.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp">
