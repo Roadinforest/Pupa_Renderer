@@ -158,6 +158,21 @@ template<int nrows, int ncols, typename T> struct mat {
 
 	vec<ncols, T>& operator[](const int idx) { assert(idx >= 0 && idx < nrows); return rows[idx]; }
 	const vec<ncols, T>& operator[](const int idx) const { assert(idx >= 0 && idx < nrows); return rows[idx]; }
+	
+	mat() = default;
+
+	template<typename... Args>
+	mat(Args... args) {
+		static_assert(sizeof...(args) == nrows * ncols, "Incorrect number of arguments for matrix initialization");
+
+		T values[] = { static_cast<T>(args)... };
+
+		for (int i = 0; i < nrows; ++i) {
+			for (int j = 0; j < ncols; ++j) {
+				rows[i][j] = values[i * ncols + j];
+			}
+		}
+	}
 
 	T det() const {
 		return dt<ncols, T>::det(*this);
@@ -200,10 +215,50 @@ template<int nrows, int ncols, typename T> struct mat {
 		assert(ncols == nrows);
 		mat<ncols, ncols, T> ret;
 		for (int i = 0; i < ncols; i++)
-				ret[i][i] = 1;
+			ret[i][i] = 1;
 		return ret;
 	}
+
 };
+
+using mat4 = mat<4, 4, float>;
+using mat3 = mat<3, 3, float>;
+
+// For Transform.h
+namespace transform {
+
+	inline mat4 scale(const vec3f& s) {
+		mat4 m = mat4::identity();
+		m[0][0] = s.x;
+		m[1][1] = s.y;
+		m[2][2] = s.z;
+		return m;
+	}
+
+	inline 	mat4 translate(const vec3f& t) {
+		mat4 m = mat4::identity();
+		m[0][3] = t.x;
+		m[1][3] = t.y;
+		m[2][3] = t.z;
+		return m;
+	}
+
+	inline 	mat4 lookat(const vec3f& eye, const vec3f& center, const vec3f& up) {
+		// ... lookat 的实现 ...
+		return mat4();
+	}
+
+	inline 	mat4 perspective(float fov_deg, float aspect, float near, float far) {
+		mat4 m;
+		m[0][0] = near;
+		m[1][1] = near;
+		m[2][2] = near + far;
+		m[2][3] = -near * far;
+		m[3][2] = 1;
+		return m;
+	}
+
+}
 
 // --- mat 运算符重载 ---
 
@@ -253,8 +308,6 @@ template<typename T> struct dt<1, T> {
 	}
 };
 
-using mat4 = mat<4, 4, float>;
-using mat3 = mat<3, 3, float>;
 
 // --- 维度转换辅助函数 (Embedding and Projection) ---
 
@@ -269,17 +322,17 @@ using mat3 = mat<3, 3, float>;
  */
 template<int dest_dim, int src_dim, typename T>
 inline vec<dest_dim, T> embed(const vec<src_dim, T>& v, T fill = 1) {
-    // 确保目标维度高于或等于源维度
-    static_assert(dest_dim >= src_dim, "Embedding destination dimension must be >= source dimension.");
+	// 确保目标维度高于或等于源维度
+	static_assert(dest_dim >= src_dim, "Embedding destination dimension must be >= source dimension.");
 
-    vec<dest_dim, T> ret;
-    for (int i = 0; i < src_dim; i++) {
-        ret[i] = v[i];
-    }
-    for (int i = src_dim; i < dest_dim; i++) {
-        ret[i] = fill;
-    }
-    return ret;
+	vec<dest_dim, T> ret;
+	for (int i = 0; i < src_dim; i++) {
+		ret[i] = v[i];
+	}
+	for (int i = src_dim; i < dest_dim; i++) {
+		ret[i] = fill;
+	}
+	return ret;
 }
 
 
@@ -293,12 +346,12 @@ inline vec<dest_dim, T> embed(const vec<src_dim, T>& v, T fill = 1) {
  */
 template<int dest_dim, int src_dim, typename T>
 inline vec<dest_dim, T> proj(const vec<src_dim, T>& v) {
-    // 确保目标维度低于或等于源维度
-    static_assert(dest_dim <= src_dim, "Projection destination dimension must be <= source dimension.");
+	// 确保目标维度低于或等于源维度
+	static_assert(dest_dim <= src_dim, "Projection destination dimension must be <= source dimension.");
 
-    vec<dest_dim, T> ret;
-    for (int i = 0; i < dest_dim; i++) {
-        ret[i] = v[i];
-    }
-    return ret;
+	vec<dest_dim, T> ret;
+	for (int i = 0; i < dest_dim; i++) {
+		ret[i] = v[i];
+	}
+	return ret;
 }

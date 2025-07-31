@@ -24,6 +24,7 @@ void Renderer::SetViewProjectionMatrix(const mat4& view, const mat4& projection)
 	m_FrameUniforms.projectionMatrix = projection;
 }
 
+
 void Renderer::SetLightDirection(const vec3f& lightDir)
 {
 	m_FrameUniforms.lightDir = normalized(lightDir);
@@ -43,8 +44,8 @@ void Renderer::Clear(const TGAColor& color)
 void Renderer::DrawModel(const Model& model, const mat4& modelMatrix, IShader& shader)
 {
 	DrawUniforms drawUniforms;
-	//drawUniforms.modelMatrix = modelMatrix;
-	//drawUniforms.mvp = m_FrameUniforms.projectionMatrix * m_FrameUniforms.viewMatrix * modelMatrix;
+	drawUniforms.modelMatrix = modelMatrix;
+	drawUniforms.mvp = m_FrameUniforms.projectionMatrix * m_FrameUniforms.viewMatrix * modelMatrix;
 	//drawUniforms.modelMatrix_inv_T = modelMatrix.invert_transpose();
 	drawUniforms.model = &model;
 

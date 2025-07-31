@@ -24,6 +24,7 @@
     <ClInclude Include="utils\vertex.h" />
     <ClInclude Include="utils\uniforms.h" />
     <ClInclude Include="utils\quaternion.h" />
+    <ClInclude Include="src\Transform.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp">

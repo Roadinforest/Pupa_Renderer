@@ -141,6 +141,7 @@
     <ClInclude Include="src\shaders\IShader.h" />
     <ClInclude Include="src\Renderer.h" />
     <ClInclude Include="src\Renderer2D.h" />
+    <ClInclude Include="src\Transform.h" />
     <ClInclude Include="utils\geometry.h" />
     <ClInclude Include="utils\model.h" />
     <ClInclude Include="utils\quaternion.h" />
