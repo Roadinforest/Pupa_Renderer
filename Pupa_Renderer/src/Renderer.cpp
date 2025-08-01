@@ -1,4 +1,4 @@
-#include "Renderer.h"
+ï»¿#include "Renderer.h"
 #include "shaders/FlatShader.h"
 
 Renderer::Renderer(TGAImage& target):m_Target(target)
@@ -7,7 +7,7 @@ Renderer::Renderer(TGAImage& target):m_Target(target)
 	m_Height = target.get_height();
 	m_FrameUniforms.lightDir= { 0,0,1 };
 
-	// ¼ÇµÃÈ«²¿³õÊ¼»¯Îª¸ºÎŞÇî
+	// è®°å¾—å…¨éƒ¨åˆå§‹åŒ–ä¸ºè´Ÿæ— ç©·
 	m_ZBuffer= new float[m_Width * m_Height];
 	constexpr float negative_flt_max = -std::numeric_limits<float>::max();
 	std::fill(m_ZBuffer, m_ZBuffer + (m_Width * m_Height), negative_flt_max);
@@ -36,15 +36,10 @@ void Renderer::ClearZBuffer()
 	std::fill(m_ZBuffer, m_ZBuffer + (m_Width * m_Height), negative_flt_max);
 }
 
-void Renderer::Clear(const TGAColor& color)
-{
-	throw "Error: Clear hasn't been implemented!";
-}
-
 void Renderer::DrawModel(const Model& model, const mat4& modelMatrix, IShader& shader)
 {
 	DrawUniforms drawUniforms;
-	drawUniforms.modelMatrix = modelMatrix;
+	drawUniforms.modelMatrix = modelMatrix;   // éœ€è¦å•ç‹¬è¿›è¡Œä¼ é€’ä¸€ä¸ªmodel matrix
 	drawUniforms.mvp = m_FrameUniforms.projectionMatrix * m_FrameUniforms.viewMatrix * modelMatrix;
 	//drawUniforms.modelMatrix_inv_T = modelMatrix.invert_transpose();
 	drawUniforms.model = &model;
@@ -56,25 +51,25 @@ void Renderer::DrawModel(const Model& model, const mat4& modelMatrix, IShader& s
 	for (int i = 0; i < model.nfaces(); i++) {
 		Vertex vertices[3];
 
-		// Load nth face's data
 		for (int j = 0; j < 3; j++) {
 			vertices[j] = model.loadVertex(i, j);
 		}
 
-		// ÓÃÓÚ´æ´¢¾­¹ı¶¥µã×ÅÉ«Æ÷´¦ÀíºóµÄ¶¥µã
+		// ç”¨äºå­˜å‚¨ç»è¿‡é¡¶ç‚¹ç€è‰²å™¨å¤„ç†åçš„é¡¶ç‚¹
 		Vertex screen_space_verts[3];
 		bool triangle_is_visible = true;
 		for (int j = 0; j < 3; j++)
 		{
-			vec4f clip_pos; // ÓÃÓÚ½ÓÊÕÊä³öµÄÆë´Î²Ã¼ô¿Õ¼ä×ø±ê
+			vec4f clip_pos; // ç”¨äºæ¥æ”¶è¾“å‡ºçš„é½æ¬¡è£å‰ªç©ºé—´åæ ‡
 			if (!shader.vertex(vertices[j], j , clip_pos)) {
 				triangle_is_visible = false;
 				break;
 			}
 			screen_space_verts[j].position = clip_to_screen(clip_pos, m_Width, m_Height);
+			screen_space_verts[j].one_over_w = 1.0f / clip_pos.w;   // ç”¨äºé€è§†çŸ«æ­£
 		}
 
-		// Èç¹ûÈı½ÇĞÎ±»²Ã¼ô»ò±³ÃæÌŞ³ı£¬ÔòÌø¹ı
+		// å¦‚æœä¸‰è§’å½¢è¢«è£å‰ªæˆ–èƒŒé¢å‰”é™¤ï¼Œåˆ™è·³è¿‡
 		if (!triangle_is_visible || BackfaceCulling(screen_space_verts)) {
 			continue;
 		}
@@ -91,8 +86,8 @@ void Renderer::DrawModel(const Model& model, const mat4& modelMatrix, IShader& s
 	shader.p_DrawUniforms = nullptr;
 }
 
-// Bresehame Ëã·¨
-void Renderer::DrawLine(int x0, int y0, int x1, int y1, const TGAColor & color)
+// Bresehame ç®—æ³•
+void Renderer::DrawLine(int x0, int y0, int x1, int y1, const TGAColor& color)
 {
 	bool steep = false;
 	if (std::abs(x0 - x1) < std::abs(y0 - y1)) {
@@ -124,34 +119,97 @@ void Renderer::DrawLine(int x0, int y0, int x1, int y1, const TGAColor & color)
 	}
 }
 
-void Renderer::DrawLine(const vec2f & v0, const vec2f & v1, const TGAColor & color)
+/**
+ * @brief 2Då¹³é¢ä¸Šç”»çº¿æ®µ
+ * @param v0ã€v1 èµ·å§‹ç‚¹ï¼Œç»“æŸç‚¹â€”â€”éƒ½ä»¥åƒç´ ç‚¹çš„æ•´æ•°å½¢å¼è¡¨ç°ï¼ŒèŒƒå›´ï¼š0~image.width/height
+ */
+void Renderer::DrawLine(const vec2f& v0, const vec2f& v1, const TGAColor& color)
 {
 	DrawLine(v0.x, v0.y, v1.x, v1.y, color);
 }
 
-void Renderer::DrawTriangleFrame(const triangle2Df & tri, const TGAColor & color)
+void Renderer::DrawTriangleFrame(const triangle2Df& tri, const TGAColor& color)
 {
 	DrawLine(tri[0], tri[1], color);
 	DrawLine(tri[1], tri[2], color);
 	DrawLine(tri[2], tri[0], color);
 }
 
-void Renderer::RasterizeTriangle(const Vertex & v0, const Vertex & v1, const Vertex & v2, IShader & shader)
+void Renderer::RasterizeTriangle(const Vertex& v0, const Vertex& v1, const Vertex& v2, IShader& shader)
+{
+	// --- å‡†å¤‡å·¥ä½œ ---
+	// è¾“å…¥çš„ v0, v1, v2 çš„ position å·²ç»æ˜¯å±å¹•ç©ºé—´åæ ‡äº† (x, y, z_depth)
+
+	// åˆ›å»ºä¸€ä¸ªä¸´æ—¶çš„2Dä¸‰è§’å½¢ï¼Œä¸“é—¨ç”¨äºè®¡ç®—å±å¹•ç©ºé—´çš„é‡å¿ƒåæ ‡
+	triangle2Df tri_screen = {
+		{v0.position.x, v0.position.y},
+		{v1.position.x, v1.position.y},
+		{v2.position.x, v2.position.y}
+	};
+
+	Bbox bbox = GetBbox(tri_screen); // GetBbox ç°åœ¨åº”è¯¥æ¥æ”¶ triangle2Df
+
+	// ä¸ºäº†é€è§†æ ¡æ­£ï¼Œæˆ‘ä»¬éœ€è¦æ¯ä¸ªé¡¶ç‚¹åœ¨è£å‰ªç©ºé—´ä¸­çš„ 1/w å€¼ã€‚
+	// è¿™ä¸ªå€¼å¿…é¡»åœ¨ vertex shader ä¸­è®¡ç®—ï¼Œå¹¶å­˜å…¥ Vertex ç»“æ„ä½“ã€‚
+	// æˆ‘ä»¬å‡è®¾ Vertex ç»“æ„ä½“ç°åœ¨æœ‰äº†ä¸€ä¸ª `float one_over_w;` æˆå‘˜ã€‚
+	// å¹¶ä¸”å®ƒå·²ç»åœ¨ DrawModel -> shader.vertex -> clip_to_screen æµç¨‹ä¸­è¢«æ­£ç¡®å¡«å……äº†ã€‚
+
+	// --- éå†åŒ…å›´ç›’ ---
+	for (int x = bbox.minVec.x; x <= bbox.maxVec.x; x++) {
+		for (int y = bbox.minVec.y; y <= bbox.maxVec.y; y++) {
+
+			vec2f P = { (float)x, (float)y };
+			vec3f bc_screen = Barycentric(P, tri_screen); // ç”¨2Dæ•°æ®è®¡ç®—
+			if (bc_screen.x < 0 || bc_screen.y < 0 || bc_screen.z < 0) continue;
+
+			// --- 1. æ­£ç¡®çš„æ·±åº¦æ’å€¼ (çº¿æ€§æ’å€¼æ·±åº¦ç¼“å†²å€¼) ---
+			// v.position.z å­˜å‚¨çš„æ˜¯å·²ç»æ˜ å°„åˆ° [0, 1] çš„æ·±åº¦å€¼ï¼Œå¯ä»¥ç›´æ¥çº¿æ€§æ’å€¼
+			float z_interpolated = v0.position.z * bc_screen[0] +
+				v1.position.z * bc_screen[1] +
+				v2.position.z * bc_screen[2];
+
+			// --- 2. æ·±åº¦æµ‹è¯• ---
+			if (m_ZBuffer[x + y * m_Width] < z_interpolated) {
+
+				// --- 3. é€è§†æ ¡æ­£æ’å€¼ (ä¸º Fragment Shader å‡†å¤‡) ---
+				// a) æ’å€¼ 1/w
+				float one_over_w_interpolated = v0.one_over_w * bc_screen[0] +
+					v1.one_over_w * bc_screen[1] +
+					v2.one_over_w * bc_screen[2];
+				// b) è®¡ç®—é€è§†æ ¡æ­£åçš„é‡å¿ƒåæ ‡
+				vec3f bc_perspective;
+				bc_perspective[0] = (v0.one_over_w * bc_screen[0]) / one_over_w_interpolated;
+				bc_perspective[1] = (v1.one_over_w * bc_screen[1]) / one_over_w_interpolated;
+				bc_perspective[2] = (v2.one_over_w * bc_screen[2]) / one_over_w_interpolated;
+
+				// --- 4. è°ƒç”¨ Fragment Shader ---
+				TGAColor final_color;
+				// å°†é€è§†æ ¡æ­£åçš„é‡å¿ƒåæ ‡ä¼ é€’ç»™ fragment shaderï¼
+				if (shader.fragment(bc_perspective, final_color)) {
+					m_ZBuffer[x + y * m_Width] = z_interpolated;
+					m_Target.set(x, y, final_color);
+				}
+			}
+		}
+	}
+}
+
+void Renderer::RasterizeTriangle_without_w_correct(const Vertex& v0, const Vertex& v1, const Vertex& v2, IShader& shader)
 {
 	triangle3Df tri = { v0.position,v1.position,v2.position };
 	triangle2Df _tri = drop_z(tri);
-	Bbox bbox = GetBbox(_tri, m_Target);
+	Bbox bbox = GetBbox(_tri);
 
 	for (int x = bbox.minVec.x; x <= bbox.maxVec.x; x++) {
 		for (int y = bbox.minVec.y; y <= bbox.maxVec.y; y++) {
-			// µÃµ½zÉî¶ÈÖµ
+			// å¾—åˆ°zæ·±åº¦å€¼
 			vec3f P{ (float)x,(float)y,0.0f };
 			vec3f bc_screen = Barycentric(P, tri);
 			if (bc_screen.x < 0 || bc_screen.y < 0 || bc_screen.z < 0) continue;
 			for (int i = 0; i < 3; i++) P.z += tri.vertices[i].z * bc_screen[i];
 
-			// µ÷ÓÃ fragment shader µÃµ½color
-			TGAColor color(0, 3);
+			// è°ƒç”¨ fragment shader å¾—åˆ°color
+			TGAColor color(0, 4);
 			shader.fragment(bc_screen, color);
 
 			if (m_ZBuffer[int(P.x + P.y * m_Width)] < P.z) {
@@ -163,7 +221,7 @@ void Renderer::RasterizeTriangle(const Vertex & v0, const Vertex & v1, const Ver
 
 }
 
-Bbox Renderer::GetBbox(const triangle2Df & tri, const TGAImage & image)
+Bbox Renderer::GetBbox(const triangle2Df& tri)
 {
 	vec2f minVec{ (float)(m_Width - 1), (float)(m_Height - 1) };
 	vec2f maxVec{ 0, 0 };
@@ -176,14 +234,14 @@ Bbox Renderer::GetBbox(const triangle2Df & tri, const TGAImage & image)
 	return { minVec, maxVec };
 }
 
-vec3f Renderer::clip_to_screen(const vec4f & clip_coords, int width, int height)
+vec3f Renderer::clip_to_screen(const vec4f& clip_coords, int width, int height)
 {
-	// 1. Í¸ÊÓ³ı·¨£º´ÓÆë´Î²Ã¼ô¿Õ¼ä×ø±ê (x, y, z, w) ×ª»»µ½ NDC
-	// Õâ¸ö²Ù×÷ÓÉ GPU ×Ô¶¯Íê³É£¬µ«ÔÚÈí¼şäÖÈ¾Æ÷ÖĞ£¬ÎÒÃÇĞèÒªÊÖ¶¯ÊµÏÖ
-	// Ö»ÓĞ w ²»Îª 0 Ê±²ÅÄÜ½øĞĞ³ı·¨£¬Í¨³£ w ÔÚÍ¶Ó°ºó²»»áÊÇ 0
+	// 1. é€è§†é™¤æ³•ï¼šä»é½æ¬¡è£å‰ªç©ºé—´åæ ‡ (x, y, z, w) è½¬æ¢åˆ° NDC
+	// è¿™ä¸ªæ“ä½œç”± GPU è‡ªåŠ¨å®Œæˆï¼Œä½†åœ¨è½¯ä»¶æ¸²æŸ“å™¨ä¸­ï¼Œæˆ‘ä»¬éœ€è¦æ‰‹åŠ¨å®ç°
+	// åªæœ‰ w ä¸ä¸º 0 æ—¶æ‰èƒ½è¿›è¡Œé™¤æ³•ï¼Œé€šå¸¸ w åœ¨æŠ•å½±åä¸ä¼šæ˜¯ 0
 	if (clip_coords.w == 0.0f) {
-		// Èç¹û w == 0£¬±íÊ¾¸ÃµãÔÚÎŞÇîÔ¶´¦£¬ÎŞ·¨½øĞĞÍ¸ÊÓ³ı·¨
-		// ÕâÖÖÇé¿öÍ¨³£ĞèÒªÌØÊâ´¦Àí£¬µ«ÎªÁË¼òµ¥Æğ¼û£¬¿ÉÒÔ·µ»ØÒ»¸öÌØÊâÖµ
+		// å¦‚æœ w == 0ï¼Œè¡¨ç¤ºè¯¥ç‚¹åœ¨æ— ç©·è¿œå¤„ï¼Œæ— æ³•è¿›è¡Œé€è§†é™¤æ³•
+		// è¿™ç§æƒ…å†µé€šå¸¸éœ€è¦ç‰¹æ®Šå¤„ç†ï¼Œä½†ä¸ºäº†ç®€å•èµ·è§ï¼Œå¯ä»¥è¿”å›ä¸€ä¸ªç‰¹æ®Šå€¼
 		return { 0.0f, 0.0f, 0.0f };
 	}
 
@@ -192,48 +250,48 @@ vec3f Renderer::clip_to_screen(const vec4f & clip_coords, int width, int height)
 	ndc_coords.y = clip_coords.y / clip_coords.w;
 	ndc_coords.z = clip_coords.z / clip_coords.w;
 
-	// ´ËÊ± ndc_coords µÄ x, y, z ·ÖÁ¿¶¼´¦ÓÚ [-1, 1] µÄ·¶Î§ÄÚ
-	// x = -1 ´ú±íÆÁÄ»×ó²à£¬x = 1 ´ú±íÆÁÄ»ÓÒ²à
-	// y = -1 ´ú±íÆÁÄ»µ×²¿£¬y = 1 ´ú±íÆÁÄ»¶¥²¿
-	// z = -1 ´ú±í near plane£¬z = 1 ´ú±í far plane
+	// æ­¤æ—¶ ndc_coords çš„ x, y, z åˆ†é‡éƒ½å¤„äº [-1, 1] çš„èŒƒå›´å†…
+	// x = -1 ä»£è¡¨å±å¹•å·¦ä¾§ï¼Œx = 1 ä»£è¡¨å±å¹•å³ä¾§
+	// y = -1 ä»£è¡¨å±å¹•åº•éƒ¨ï¼Œy = 1 ä»£è¡¨å±å¹•é¡¶éƒ¨
+	// z = -1 ä»£è¡¨ near planeï¼Œz = 1 ä»£è¡¨ far plane
 
-	// 2. ÊÓ¿Ú±ä»»£º´Ó NDC ×ø±êÓ³Éäµ½ÆÁÄ»ÏñËØ×ø±ê
-	// ÆÁÄ»×ø±êÏµÍ¨³£ÊÇ£º×óÉÏ½Ç (0, 0)£¬x ÖáÏòÓÒ£¬y ÖáÏòÏÂ
-	// ¶ø NDC µÄ y ÖáÊÇÏòÉÏµÄ£¬ËùÒÔĞèÒªÒ»¸ö·´×ª²Ù×÷
+	// 2. è§†å£å˜æ¢ï¼šä» NDC åæ ‡æ˜ å°„åˆ°å±å¹•åƒç´ åæ ‡
+	// å±å¹•åæ ‡ç³»é€šå¸¸æ˜¯ï¼šå·¦ä¸Šè§’ (0, 0)ï¼Œx è½´å‘å³ï¼Œy è½´å‘ä¸‹
+	// è€Œ NDC çš„ y è½´æ˜¯å‘ä¸Šçš„ï¼Œæ‰€ä»¥éœ€è¦ä¸€ä¸ªåè½¬æ“ä½œ
 
 	vec3f screen_coords;
 
-	// ×ª»» x ×ø±ê£º
+	// è½¬æ¢ x åæ ‡ï¼š
 	// ndc.x = -1 -> screen.x = 0
 	// ndc.x =  1 -> screen.x = width
-	// ±ä»»¹«Ê½Îª£ºscreen.x = (ndc.x + 1) * 0.5 * width
+	// å˜æ¢å…¬å¼ä¸ºï¼šscreen.x = (ndc.x + 1) * 0.5 * width
 	screen_coords.x = (ndc_coords.x + 1.0f) * 0.5f * static_cast<float>(width);
 
-	// ×ª»» y ×ø±ê£¨×¢Òâ y Öá·½Ïò£©£º
+	// è½¬æ¢ y åæ ‡ï¼ˆæ³¨æ„ y è½´æ–¹å‘ï¼‰ï¼š
 	// ndc.y = -1 -> screen.y = height
 	// ndc.y =  1 -> screen.y = 0
-	// ±ä»»¹«Ê½Îª£ºscreen.y = (1 - ndc.y) * 0.5 * height
+	// å˜æ¢å…¬å¼ä¸ºï¼šscreen.y = (1 - ndc.y) * 0.5 * height
 	screen_coords.y = (1.0f - ndc_coords.y) * 0.5f * static_cast<float>(height);
 
-	// ×ª»» z ×ø±ê£º
-	// z ×ø±êÍ¨³£ÓÃÓÚÉî¶È²âÊÔ£¨Z-Buffer£©
-	// ndc.z = -1 -> 0£¨½üÆ½Ãæ£©
-	// ndc.z =  1 -> 1£¨Ô¶Æ½Ãæ£©
-	// ±ä»»¹«Ê½Îª£ºscreen.z = (ndc.z + 1) * 0.5
+	// è½¬æ¢ z åæ ‡ï¼š
+	// z åæ ‡é€šå¸¸ç”¨äºæ·±åº¦æµ‹è¯•ï¼ˆZ-Bufferï¼‰
+	// ndc.z = -1 -> 0ï¼ˆè¿‘å¹³é¢ï¼‰
+	// ndc.z =  1 -> 1ï¼ˆè¿œå¹³é¢ï¼‰
+	// å˜æ¢å…¬å¼ä¸ºï¼šscreen.z = (ndc.z + 1) * 0.5
 	screen_coords.z = (ndc_coords.z + 1.0f) * 0.5f;
 
 	return screen_coords;
 }
 
-bool Renderer::BackfaceCulling(const Vertex * screen_space_verts)
+bool Renderer::BackfaceCulling(const Vertex* screen_space_verts)
 {
-	// ÔÚÆÁÄ»¿Õ¼äÖĞ£¬Í¨¹ıÅĞ¶ÏÈı½ÇĞÎµÄ»·ÈÆË³ĞòÀ´ÌŞ³ı±³Ãæ
+	// åœ¨å±å¹•ç©ºé—´ä¸­ï¼Œé€šè¿‡åˆ¤æ–­ä¸‰è§’å½¢çš„ç¯ç»•é¡ºåºæ¥å‰”é™¤èƒŒé¢
 	vec3f v0_screen = screen_space_verts[0].position;
 	vec3f v1_screen = screen_space_verts[1].position;
 	vec3f v2_screen = screen_space_verts[2].position;
-	vec3f nn = (v2_screen - v0_screen) ^ (v1_screen - v0_screen);
+	vec3f nn = cross((v2_screen - v0_screen), (v1_screen - v0_screen));
 
-	// Èç¹û²æ³ËµÄz·ÖÁ¿Îª¸º£¬ËµÃ÷Ëü±³ÏòÎÒÃÇ (ÔÚÓÒÊÖ×ø±êÏµµÄÆÁÄ»¿Õ¼äÖĞ)
+	// å¦‚æœå‰ä¹˜çš„zåˆ†é‡ä¸ºè´Ÿï¼Œè¯´æ˜å®ƒèƒŒå‘æˆ‘ä»¬ (åœ¨å³æ‰‹åæ ‡ç³»çš„å±å¹•ç©ºé—´ä¸­)
 	if (nn.z < 0) {
 		return true;
 	}

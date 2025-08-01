@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 
 #include "utils/TGAImage.h"
 #include "utils/shape.h"
@@ -8,16 +8,16 @@ class IShader {
 public:
     virtual ~IShader() = default;
 
-    // ¶¥µã×ÅÉ«Æ÷£º½ÓÊÕÄ£ĞÍ¿Õ¼ä¶¥µã£¬Êä³öÆë´Î²Ã¼ô¿Õ¼ä×ø±ê
-    // ·µ»ØÖµ `true` ±íÊ¾¶¥µãÓ¦¸Ã±»±£Áô£¬`false` ±íÊ¾±»²Ã¼ô
-	// vertex shader ½ÓÊÕ¸ü¶àÉÏÏÂÎÄĞÅÏ¢
-    // in_vertex: µ±Ç°´¦ÀíµÄÔ­Ê¼Ä£ĞÍ¶¥µã
-    // vertex_index: µ±Ç°¶¥µãÊÇÈı½ÇĞÎµÄµÚ¼¸¸ö¶¥µã (0, 1, or 2)
-    // out_clip_pos: Êä³öµÄÆë´Î²Ã¼ô×ø±ê
+    // é¡¶ç‚¹ç€è‰²å™¨ï¼šæ¥æ”¶æ¨¡å‹ç©ºé—´é¡¶ç‚¹ï¼Œè¾“å‡ºé½æ¬¡è£å‰ªç©ºé—´åæ ‡
+    // è¿”å›å€¼ `true` è¡¨ç¤ºé¡¶ç‚¹åº”è¯¥è¢«ä¿ç•™ï¼Œ`false` è¡¨ç¤ºè¢«è£å‰ª
+	// vertex shader æ¥æ”¶æ›´å¤šä¸Šä¸‹æ–‡ä¿¡æ¯
+    // in_vertex: å½“å‰å¤„ç†çš„åŸå§‹æ¨¡å‹é¡¶ç‚¹
+    // vertex_index: å½“å‰é¡¶ç‚¹æ˜¯ä¸‰è§’å½¢çš„ç¬¬å‡ ä¸ªé¡¶ç‚¹ (0, 1, or 2)
+    // out_clip_pos: è¾“å‡ºçš„é½æ¬¡è£å‰ªåæ ‡
     virtual bool vertex(const Vertex& in_vertex, int vertex_index , vec4f& out_clip_pos) = 0;
 
-    // Æ¬¶Î×ÅÉ«Æ÷£º½ÓÊÕÖØĞÄ×ø±ê£¬Êä³ö×îÖÕÑÕÉ«
-    // ·µ»ØÖµ `true` ±íÊ¾ÏñËØÓ¦¸Ã±»»æÖÆ£¬`false` ±íÊ¾±»¶ªÆú 
+    // ç‰‡æ®µç€è‰²å™¨ï¼šæ¥æ”¶é‡å¿ƒåæ ‡ï¼Œè¾“å‡ºæœ€ç»ˆé¢œè‰²
+    // è¿”å›å€¼ `true` è¡¨ç¤ºåƒç´ åº”è¯¥è¢«ç»˜åˆ¶ï¼Œ`false` è¡¨ç¤ºè¢«ä¸¢å¼ƒ 
     virtual bool fragment(const vec3f& barycentric, TGAColor& out_color) = 0;
 
     const FrameUniforms* p_FrameUniforms = nullptr;

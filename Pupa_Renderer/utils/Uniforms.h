@@ -1,20 +1,20 @@
-#pragma once
+ï»¿#pragma once
 #include "utils/geometry.h"
 #include "utils/tgaimage.h"
 #include "utils/Model.h"
 
-// Per-Frame Uniforms: Ã¿Ò»Ö¡ÉèÖÃÒ»´Î
+// Per-Frame Uniforms: æ¯ä¸€å¸§è®¾ç½®ä¸€æ¬¡
 struct FrameUniforms {
     mat4 viewMatrix=mat4::identity();
     mat4 projectionMatrix=mat4::identity();
     vec3f lightDir;
-    vec3f cameraPos;
+    //vec3f cameraPos;
 };
 
-// Per-Draw Uniforms: Ã¿´Îµ÷ÓÃ DrawModel Ê±ÉèÖÃÒ»´Î
+// Per-Draw Uniforms: æ¯æ¬¡è°ƒç”¨ DrawModel æ—¶è®¾ç½®ä¸€æ¬¡
 struct DrawUniforms {
     mat4 modelMatrix=mat4::identity();
     mat4 mvp=mat4::identity();
     mat4 modelMatrix_inv_T=mat4::identity();
-    const Model* model = nullptr; // Ö¸Ïòµ±Ç°»æÖÆµÄÄ£ĞÍ£¬ÓÃÓÚÎÆÀí²ÉÑù
+    const Model* model = nullptr; // æŒ‡å‘å½“å‰ç»˜åˆ¶çš„æ¨¡å‹ï¼Œç”¨äºçº¹ç†é‡‡æ ·
 };

@@ -224,41 +224,6 @@ template<int nrows, int ncols, typename T> struct mat {
 using mat4 = mat<4, 4, float>;
 using mat3 = mat<3, 3, float>;
 
-// For Transform.h
-namespace transform {
-
-	inline mat4 scale(const vec3f& s) {
-		mat4 m = mat4::identity();
-		m[0][0] = s.x;
-		m[1][1] = s.y;
-		m[2][2] = s.z;
-		return m;
-	}
-
-	inline 	mat4 translate(const vec3f& t) {
-		mat4 m = mat4::identity();
-		m[0][3] = t.x;
-		m[1][3] = t.y;
-		m[2][3] = t.z;
-		return m;
-	}
-
-	inline 	mat4 lookat(const vec3f& eye, const vec3f& center, const vec3f& up) {
-		// ... lookat 的实现 ...
-		return mat4();
-	}
-
-	inline 	mat4 perspective(float fov_deg, float aspect, float near, float far) {
-		mat4 m;
-		m[0][0] = near;
-		m[1][1] = near;
-		m[2][2] = near + far;
-		m[2][3] = -near * far;
-		m[3][2] = 1;
-		return m;
-	}
-
-}
 
 // --- mat 运算符重载 ---
 
@@ -354,4 +319,97 @@ inline vec<dest_dim, T> proj(const vec<src_dim, T>& v) {
 		ret[i] = v[i];
 	}
 	return ret;
+}
+
+// For Transform.h
+namespace transform {
+
+	inline mat4 scale(const vec3f& s) {
+		mat4 m = mat4::identity();
+		m[0][0] = s.x;
+		m[1][1] = s.y;
+		m[2][2] = s.z;
+		return m;
+	}
+
+	inline 	mat4 translate(const vec3f& t) {
+		mat4 m = mat4::identity();
+		m[0][3] = t.x;
+		m[1][3] = t.y;
+		m[2][3] = t.z;
+		return m;
+	}
+
+	inline mat4 orthographic(float l, float r, float b, float t, float n, float f)
+	{
+		mat4 translate = mat4::identity();
+		translate[0][3] = -(r + l) / 2.0f;
+		translate[1][3] = -(t + b) / 2.0f;
+		translate[2][3] = -(n + f) / 2.0f;
+
+		mat4 scale = mat4::identity();
+		scale[0][0] = 2.0f / (r - l);
+		scale[1][1] = 2.0f / (t - b);
+		scale[2][2] = 2.0f / (n - f);
+
+		return scale * translate;
+	}
+	    inline mat4 perspective_standard(float fov_deg, float aspect, float near_plane, float far_plane) {
+        // 断言确保输入参数有效
+        assert(aspect > 0.0f);
+        assert(far_plane > near_plane);
+        assert(near_plane > 0.0f);
+
+        mat4 Result; // 默认是零矩阵
+
+        // 将角度转换为弧度
+        const float fov_rad = fov_deg * static_cast<float>(M_PI) / 180.0f;
+        const float tan_half_fov = std::tan(fov_rad / 2.0f);
+
+        // --- 矩阵元素的计算 ---
+        
+        // [0][0]: X轴缩放
+        // aspect * tan_half_fov 是近平面宽度的一半
+        Result[0][0] = 1.0f / (aspect * tan_half_fov);
+
+        // [1][1]: Y轴缩放
+        // tan_half_fov 是近平面高度的一半
+        Result[1][1] = 1.0f / (tan_half_fov);
+        
+        // [2][2]: 用于映射 Z 坐标
+        Result[2][2] = - (far_plane + near_plane) / (far_plane - near_plane);
+        
+        // [2][3]: 用于映射 Z 坐标
+        Result[2][3] = - (2.0f * far_plane * near_plane) / (far_plane - near_plane);
+
+        // [3][2]: 将观察空间的 Z 值存入 W 分量，用于透视除法
+        Result[3][2] = -1.0f;
+        
+        // [3][3] 保持为 0，因为 W_clip = -Z_view
+
+        return Result;
+    }
+
+	inline 	mat4 perspective(float fov_deg, float aspect, float near, float far) {
+		// 1. 构建“挤压”矩阵 (Perspective-to-Orthographic)
+		mat4 persp_to_ortho; 
+		persp_to_ortho[0][0] = near;
+		persp_to_ortho[1][1] = near;
+		persp_to_ortho[2][2] = near + far;
+		persp_to_ortho[2][3] = -near * far;
+		persp_to_ortho[3][2] = -1.0f; 
+
+		// 2. 计算正交投影所需的边界
+		float fov_rad = fov_deg * M_PI / 180.0;
+		float top = std::tan(fov_rad / 2.0f) * near;
+		float bottom = -top;
+		float right = top * aspect;
+		float left = -right;
+
+		// 3. 构建正交投影矩阵
+		mat4 ortho = orthographic(left, right, bottom, top, near, far);
+
+		// 4. 组合得到最终的透视投影矩阵
+		return ortho * persp_to_ortho;
+	}
 }

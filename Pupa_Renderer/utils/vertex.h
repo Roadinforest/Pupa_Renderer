@@ -1,17 +1,19 @@
-#pragma once
+ï»¿#pragma once
 
 #include "utils/geometry.h" 
 
 struct Vertex
 {
-    vec3f position; // ¶¥µãÔÚÄ£ĞÍ¿Õ¼äÖĞµÄÎ»ÖÃ (x, y, z)
-    vec3f normal;   // ¶¥µã·¨Ïß£¬ÃèÊö±íÃæ³¯Ïò£¬ÓÃÓÚ¼ÆËã¹âÕÕ
-    vec2f texcoord; // ÎÆÀí×ø±ê (UV)£¬ÓÃÓÚ´Ó2DÎÆÀíÍ¼Æ¬ÉÏ²ÉÑùÑÕÉ«
-    TGAColor color;    // ¶¥µãµÄÑÕÉ« (RGBA)£¬¿ÉÒÔÓÃÓÚ¼òµ¥µÄÑÕÉ«²åÖµ
+    vec3f position; // é¡¶ç‚¹åœ¨æ¨¡å‹ç©ºé—´ä¸­çš„ä½ç½® (x, y, z)
+    vec3f normal;   // é¡¶ç‚¹æ³•çº¿ï¼Œæè¿°è¡¨é¢æœå‘ï¼Œç”¨äºè®¡ç®—å…‰ç…§
+    vec2f texcoord; // çº¹ç†åæ ‡ (UV)ï¼Œç”¨äºä»2Dçº¹ç†å›¾ç‰‡ä¸Šé‡‡æ ·é¢œè‰²
+    TGAColor color;    // é¡¶ç‚¹çš„é¢œè‰² (RGBA)ï¼Œå¯ä»¥ç”¨äºç®€å•çš„é¢œè‰²æ’å€¼
 
-    // --- ¸ß¼¶¹âÕÕÊôĞÔ (ÓÃÓÚ·¨ÏßÌùÍ¼µÈ¸ß¼¶¼¼Êõ) ---
-    // vec3f tangent;   // ÇĞÏß£¬ÓÃÓÚÇĞÏß¿Õ¼ä·¨ÏßÌùÍ¼
-    // vec3f bitangent; // ¸±ÇĞÏß (»ò½ĞË«ÇĞÏß)
+    float one_over_w;
+
+    // --- é«˜çº§å…‰ç…§å±æ€§ (ç”¨äºæ³•çº¿è´´å›¾ç­‰é«˜çº§æŠ€æœ¯) ---
+    // vec3f tangent;   // åˆ‡çº¿ï¼Œç”¨äºåˆ‡çº¿ç©ºé—´æ³•çº¿è´´å›¾
+    // vec3f bitangent; // å‰¯åˆ‡çº¿ (æˆ–å«åŒåˆ‡çº¿)
 
     Vertex(const vec3f& pos = vec3f{}, const vec3f& norm = vec3f{}, const vec2f& uv = vec2f{}, const TGAColor& col = White)
         : position(pos), normal(norm), texcoord(uv), color(col) {}

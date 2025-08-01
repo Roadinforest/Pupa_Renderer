@@ -1,21 +1,22 @@
-#include "FlatShader.h"
+ï»¿#include "FlatShader.h"
 bool FlatShader::vertex(const Vertex& in_vertex, int vertex_index, vec4f& out_clip_pos) {
-    // ×ø±ê±ä»»¡ª¡ªÆë´Î×ø±êÏµ
+    // åæ ‡å˜æ¢â€”â€”é½æ¬¡åæ ‡ç³»
     out_clip_pos = p_DrawUniforms->mvp * embed<4>(in_vertex.position, 1.f);
-    // ½«¶¥µãµÄÊÀ½ç×ø±ê´æ´¢ÆğÀ´£¬Îª fragment ½×¶Î¼ÆËãÆ½Ãæ·¨Ïß×ö×¼±¸
+    // å°†é¡¶ç‚¹çš„ä¸–ç•Œåæ ‡å­˜å‚¨èµ·æ¥ï¼Œä¸º fragment é˜¶æ®µè®¡ç®—å¹³é¢æ³•çº¿åšå‡†å¤‡
     varying_world_pos[vertex_index] = proj<3>(p_DrawUniforms->modelMatrix* embed<4>(in_vertex.position, 1.f));
     
     return true;
 }
 
 bool FlatShader::fragment(const vec3f& barycentric, TGAColor& out_color) {
-    (void)barycentric; // Æ½Ãæ×ÅÉ«£¬ÒÀÈ»ºöÂÔÖØĞÄ×ø±ê
+    (void)barycentric; // å¹³é¢ç€è‰²ï¼Œä¾ç„¶å¿½ç•¥é‡å¿ƒåæ ‡
 
-    // 1. ÔÚÆ¬¶Î´¦Àí½×¶Î£¬¼ÆËãÆ½Ãæ·¨Ïß
+    // 1. åœ¨ç‰‡æ®µå¤„ç†é˜¶æ®µï¼Œè®¡ç®—å¹³é¢æ³•çº¿
     vec3f face_normal = normalized(cross(varying_world_pos[1] - varying_world_pos[0], varying_world_pos[2] - varying_world_pos[0]));
-    // 2. ¼ÆËã¹âÕÕÇ¿¶È
+    // 2. è®¡ç®—å…‰ç…§å¼ºåº¦
     float intensity = std::max(0.f, face_normal * p_FrameUniforms->lightDir);
-    // 3. ¼ÆËã×îÖÕÑÕÉ«
+    //intensity = 0.8f;
+    // 3. è®¡ç®—æœ€ç»ˆé¢œè‰²
     out_color = uniform_BaseColor * intensity;
 
     return true;

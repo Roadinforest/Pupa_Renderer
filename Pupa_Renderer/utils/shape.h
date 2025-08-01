@@ -8,6 +8,9 @@
 
 constexpr int TRI_DIM = 3;
 
+/**
+ * @brief 集成了Vertex的高级Triangle
+ */
 struct Triangle
 {
     Vertex vertices[3];
@@ -28,6 +31,9 @@ struct Triangle
 };
 
 
+/**
+ * @brief 仅仅存储顶点位置信息的triangle
+ */
 template <typename VertexType> // 顶点的类型是可变的
 struct triangle
 {

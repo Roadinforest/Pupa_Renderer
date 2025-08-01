@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 
 #include "utils/tgaimage.h"
 #include "utils/shape.h" 
@@ -14,19 +14,22 @@ public:
     explicit Renderer(TGAImage& target);
     ~Renderer();
 
-    // --- ×´Ì¬ÉèÖÃ API ---
+    // --- çŠ¶æ€è®¾ç½® API ---
     void SetViewProjectionMatrix(const mat4& view, const mat4& projection);
     void SetLightDirection(const vec3f& lightDir);
     void ClearZBuffer();
-    void Clear(const TGAColor& color);
 
-    // --- »æÍ¼ API ---
+    // --- ç»˜å›¾ API ---
 
-    // 3D »æÖÆ
-    // ½ÓÊÕÄ£ĞÍºÍÆäÔÚÊÀ½ç¿Õ¼äÖĞµÄ±ä»»¾ØÕó
+    // 3D ç»˜åˆ¶
+    // æ¥æ”¶æ¨¡å‹å’Œå…¶åœ¨ä¸–ç•Œç©ºé—´ä¸­çš„å˜æ¢çŸ©é˜µ
+    /**
+     * @brief ç»˜åˆ¶æ¨¡å‹
+     * @param modelMatrix ä¸€èˆ¬ç”±transform.get_model_matrix()å¾—åˆ°
+     */
     void DrawModel(const Model& model, const mat4& modelMatrix, IShader& shader);
     
-    // 2D »æÖÆ
+    // 2D ç»˜åˆ¶
     void DrawLine(int x0, int y0, int x1, int y1, const TGAColor& color);
     void DrawLine(const vec2f& v0, const vec2f& v1, const TGAColor& color);
     void DrawTriangleFrame(const triangle2Df& tri, const TGAColor& color);
@@ -35,14 +38,15 @@ private:
     TGAImage& m_Target;
     int m_Width, m_Height;
     float* m_ZBuffer;
-    FrameUniforms m_FrameUniforms; // ¹ÜÀíÃ¿Ö¡µÄ Uniforms
+    FrameUniforms m_FrameUniforms; // ç®¡ç†æ¯å¸§çš„ Uniforms
 
-    // Èı½ÇĞÎ»æÖÆµÄ×îÖÕÈë¿Ú£¬½ÓÊÕÆÁÄ»¿Õ¼äµÄ¶¥µãºÍ×ÅÉ«Æ÷
+    // ä¸‰è§’å½¢ç»˜åˆ¶çš„æœ€ç»ˆå…¥å£ï¼Œæ¥æ”¶å±å¹•ç©ºé—´çš„é¡¶ç‚¹å’Œç€è‰²å™¨
     void RasterizeTriangle(const Vertex& v0, const Vertex& v1, const Vertex& v2, IShader& shader);
+    void RasterizeTriangle_without_w_correct(const Vertex& v0, const Vertex& v1, const Vertex& v2, IShader& shader);
 
-    Bbox GetBbox(const triangle2Df& tri, const TGAImage& image);
+    Bbox GetBbox(const triangle2Df& tri);
     
-    // ½«Æë´Î²Ã¼ô¿Õ¼ä×ø±ê×ª»»ÎªÆÁÄ»×ø±ê
+    // å°†é½æ¬¡è£å‰ªç©ºé—´åæ ‡è½¬æ¢ä¸ºå±å¹•åæ ‡
     static vec3f clip_to_screen(const vec4f& clip_coords, int width, int height);
 
 	template<int n>
@@ -50,17 +54,17 @@ private:
 	{
 		const auto& [A, B, C] = tri.vertices;
 
-		// ¹¹½¨ÓÃÓÚ²æ³ËµÄÁ½¸öÏòÁ¿
-		// µÚÒ»¸öÏòÁ¿ÊÇ (AC_x, AB_x, PA_x)
-		// µÚ¶ş¸öÏòÁ¿ÊÇ (AC_y, AB_y, PA_y)
-		// ÎŞÂÛÊäÈëÊÇ2D»¹ÊÇ3D£¬ÎÒÃÇÖ»¹ØĞÄËüÃÇµÄÇ°Á½¸öÎ¬¶È(x, y)À´¼ÆËã²æ³ËµÄz·ÖÁ¿
+		// æ„å»ºç”¨äºå‰ä¹˜çš„ä¸¤ä¸ªå‘é‡
+		// ç¬¬ä¸€ä¸ªå‘é‡æ˜¯ (AC_x, AB_x, PA_x)
+		// ç¬¬äºŒä¸ªå‘é‡æ˜¯ (AC_y, AB_y, PA_y)
+		// æ— è®ºè¾“å…¥æ˜¯2Dè¿˜æ˜¯3Dï¼Œæˆ‘ä»¬åªå…³å¿ƒå®ƒä»¬çš„å‰ä¸¤ä¸ªç»´åº¦(x, y)æ¥è®¡ç®—å‰ä¹˜çš„zåˆ†é‡
 		vec3f s0 = { C.x - A.x, B.x - A.x, A.x - P.x };
 		vec3f s1 = { C.y - A.y, B.y - A.y, A.y - P.y };
 
 		vec3f u = s0 ^ s1;
 
-		// ¼ì²éÈı½ÇĞÎÊÇ·ñÍË»¯ (Ãæ»ı½Ó½üÓÚ0)
-		// u.z ÔÚ¼¸ºÎÉÏÓëÈı½ÇĞÎ ABC Ãæ»ıµÄÁ½±¶³ÉÕı±È(¼ÆËãºóµÃµ½)
+		// æ£€æŸ¥ä¸‰è§’å½¢æ˜¯å¦é€€åŒ– (é¢ç§¯æ¥è¿‘äº0)
+		// u.z åœ¨å‡ ä½•ä¸Šä¸ä¸‰è§’å½¢ ABC é¢ç§¯çš„ä¸¤å€æˆæ­£æ¯”(è®¡ç®—åå¾—åˆ°)
 		if (std::abs(u.z) < 1e-5) {
 			return { -1.f, 1.f, 1.f };
 		}
@@ -74,7 +78,7 @@ private:
         return normalized(result);
 	}
 
-    // ±³ÃæÌŞ³ı
+    // èƒŒé¢å‰”é™¤
     bool BackfaceCulling(const Vertex* screen_space_verts);
 };
 

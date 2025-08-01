@@ -1,29 +1,29 @@
-#pragma once
+ï»¿#pragma once
 
 #include "geometry.h" 
 #include <cmath>
 
-struct quat {
-    // Êı¾İ³ÉÔ±£º(x, y, z) ´ú±íĞé²¿ (ÏòÁ¿²¿·Ö), w ´ú±íÊµ²¿ (±êÁ¿²¿·Ö)
+struct Quat {
+    // æ•°æ®æˆå‘˜ï¼š(x, y, z) ä»£è¡¨è™šéƒ¨ (å‘é‡éƒ¨åˆ†), w ä»£è¡¨å®éƒ¨ (æ ‡é‡éƒ¨åˆ†)
     float x, y, z, w;
 
-    // --- ¹¹Ôìº¯Êı ---
+    // --- æ„é€ å‡½æ•° ---
 
-    // Ä¬ÈÏ¹¹Ôìº¯Êı£º´´½¨Ò»¸öµ¥Î»ËÄÔªÊı (ÎŞĞı×ª)
-    quat() : x(0.f), y(0.f), z(0.f), w(1.f) {}
+    // é»˜è®¤æ„é€ å‡½æ•°ï¼šåˆ›å»ºä¸€ä¸ªå•ä½å››å…ƒæ•° (æ— æ—‹è½¬)
+    Quat() : x(0.f), y(0.f), z(0.f), w(1.f) {}
 
-    quat(float x, float y, float z, float w) : x(x), y(y), z(z), w(w) {}
+    Quat(float x, float y, float z, float w) : x(x), y(y), z(z), w(w) {}
 
     /**
-     * @brief ´ÓĞı×ªÖáºÍĞı×ª½Ç´´½¨ËÄÔªÊı¡£
-     * @param axis Ğı×ªÖá (±ØĞëÊÇµ¥Î»ÏòÁ¿)¡£
-     * @param angle_rad Ğı×ª½Ç¶È (»¡¶È)¡£
-     * @return ´ú±í¸ÃĞı×ªµÄËÄÔªÊı¡£
+     * @brief ä»æ—‹è½¬è½´å’Œæ—‹è½¬è§’åˆ›å»ºå››å…ƒæ•°ã€‚
+     * @param axis æ—‹è½¬è½´ (å¿…é¡»æ˜¯å•ä½å‘é‡)ã€‚
+     * @param angle_rad æ—‹è½¬è§’åº¦ (å¼§åº¦)ã€‚
+     * @return ä»£è¡¨è¯¥æ—‹è½¬çš„å››å…ƒæ•°ã€‚
      */
-    static quat from_axis_angle(const vec3f& axis, float angle_rad) {
+    static Quat FromAxisAngle(const vec3f& axis, float angle_rad) {
         float half_angle = angle_rad * 0.5f;
         float s = std::sin(half_angle);
-        return quat(
+        return Quat(
             axis.x * s,
             axis.y * s,
             axis.z * s,
@@ -32,13 +32,13 @@ struct quat {
     }
 
     /**
-     * @brief ´ÓÅ·À­½Ç (»¡¶È) ´´½¨ËÄÔªÊı¡£
-     * @param euler_angles_rad Ò»¸ö vec3f£¬ÆäÖĞ x, y, z ·Ö±ğ´ú±í Pitch, Yaw, Roll¡£
-     * @param order Ğı×ªË³Ğò£¬Ä¬ÈÏÎª "YXZ" (Yaw -> Pitch -> Roll)£¬ÕâÊÇ³£¼ûµÄË³Ğò£¬Æ«º½£¨Yaw£©¡¢¸©Ñö£¨Pitch£©ºÍ¹ö×ª£¨Roll£©
-     * @return ´ú±í¸ÃĞı×ªµÄËÄÔªÊı¡£
-     * @attention ±¾ÖÊÉÏ»¹ÊÇÊ¹ÓÃÅ·À­½Ç£¬ËùÒÔÃ»ÓĞ°ì·¨±ÜÃâÍòÏòËÀËøÎÊÌâ¡£
+     * @brief ä»æ¬§æ‹‰è§’ (å¼§åº¦) åˆ›å»ºå››å…ƒæ•°ã€‚
+     * @param euler_angles_rad ä¸€ä¸ª vec3fï¼Œå…¶ä¸­ x, y, z åˆ†åˆ«ä»£è¡¨ Pitch, Yaw, Rollã€‚
+     * @param order æ—‹è½¬é¡ºåºï¼Œé»˜è®¤ä¸º "YXZ" (Yaw -> Pitch -> Roll)ï¼Œè¿™æ˜¯å¸¸è§çš„é¡ºåºï¼Œåèˆªï¼ˆYawï¼‰ã€ä¿¯ä»°ï¼ˆPitchï¼‰å’Œæ»šè½¬ï¼ˆRollï¼‰
+     * @return ä»£è¡¨è¯¥æ—‹è½¬çš„å››å…ƒæ•°ã€‚
+     * @attention æœ¬è´¨ä¸Šè¿˜æ˜¯ä½¿ç”¨æ¬§æ‹‰è§’ï¼Œæ‰€ä»¥æ²¡æœ‰åŠæ³•é¿å…ä¸‡å‘æ­»é”é—®é¢˜ã€‚
      */
-    static quat from_euler_angles(const vec3f& euler_angles_rad) {
+    static Quat FromEulerAngles(const vec3f& euler_angles_rad) {
         float cy = std::cos(euler_angles_rad.y * 0.5f); // Yaw
         float sy = std::sin(euler_angles_rad.y * 0.5f);
         float cp = std::cos(euler_angles_rad.x * 0.5f); // Pitch
@@ -46,7 +46,7 @@ struct quat {
         float cr = std::cos(euler_angles_rad.z * 0.5f); // Roll
         float sr = std::sin(euler_angles_rad.z * 0.5f);
 
-        return quat(
+        return Quat(
             cr * sp * cy - sr * cp * sy,
             cr * cp * sy + sr * sp * cy,
             sr * cp * cy - cr * sp * sy,
@@ -55,37 +55,37 @@ struct quat {
     }
     
 
-	void normalize() {
+	void Normalize() {
 		float mag = std::sqrt(x * x + y * y + z * z + w * w);
 		if (mag > 0.0f) {
 			x /= mag; y /= mag; z /= mag; w /= mag;
 		}
-		else { // ·Ç·¨ËÄÔªÊı
+		else { // éæ³•å››å…ƒæ•°
 			throw std::runtime_error("Attempted to normalize a zero-length quaternion.");
 		}
 	}
 
-	quat normalized() const {
-		quat q = *this;
-		q.normalize();
+	Quat Normalized() const {
+		Quat q = *this;
+		q.Normalize();
 		return q;
 	}
 
 	/**
-	 * @brief ¼ÆËã¹²éîËÄÔªÊı¡£¶ÔÓÚµ¥Î»ËÄÔªÊı£¬Æä¹²éîµÈÓÚÆäÄæ¡£
-	 * @return ¹²éîËÄÔªÊı¡£
+	 * @brief è®¡ç®—å…±è½­å››å…ƒæ•°ã€‚å¯¹äºå•ä½å››å…ƒæ•°ï¼Œå…¶å…±è½­ç­‰äºå…¶é€†ã€‚
+	 * @return å…±è½­å››å…ƒæ•°ã€‚
 	 */
-	quat conjugate() const {
-		return quat(-x, -y, -z, w);
+	Quat Conjugate() const {
+		return Quat(-x, -y, -z, w);
 	}
 
 	/**
-	 * @brief ½«ËÄÔªÊı×ª»»Îª 4x4 Ğı×ª¾ØÕó¡£
-	 * @return ´ú±íÏàÍ¬Ğı×ªµÄ mat4¡£
+	 * @brief å°†å››å…ƒæ•°è½¬æ¢ä¸º 4x4 æ—‹è½¬çŸ©é˜µã€‚
+	 * @return ä»£è¡¨ç›¸åŒæ—‹è½¬çš„ mat4ã€‚
 	 */
-	mat4 to_rotation_matrix() const {
-		// È·±£ÊÇµ¥Î»ËÄÔªÊıÒÔ»ñµÃÕıÈ·µÄĞı×ª¾ØÕó
-		quat q = this->normalized();
+	mat4 ToRotationMatrix() const {
+		// ç¡®ä¿æ˜¯å•ä½å››å…ƒæ•°ä»¥è·å¾—æ­£ç¡®çš„æ—‹è½¬çŸ©é˜µ
+		Quat q = this->Normalized();
 
 		float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
 		float xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
@@ -101,11 +101,11 @@ struct quat {
 };
 
 /**
- * @brief ËÄÔªÊı³Ë·¨£¬ÓÃÓÚ×éºÏĞı×ª¡£
- * @note Ğı×ªÓ¦ÓÃµÄË³ĞòÊÇ´ÓÓÒµ½×ó£¬¼´ q_total = q_new * q_old¡£
+ * @brief å››å…ƒæ•°ä¹˜æ³•ï¼Œç”¨äºç»„åˆæ—‹è½¬ã€‚
+ * @note æ—‹è½¬åº”ç”¨çš„é¡ºåºæ˜¯ä»å³åˆ°å·¦ï¼Œå³ q_total = q_new * q_oldã€‚
  */
-inline quat operator*(const quat& q1, const quat& q2) {
-	return quat(
+inline Quat operator*(const Quat& q1, const Quat& q2) {
+	return Quat(
 		q1.w * q2.x + q1.x * q2.w + q1.y * q2.z - q1.z * q2.y,
 		q1.w * q2.y - q1.x * q2.z + q1.y * q2.w + q1.z * q2.x,
 		q1.w * q2.z + q1.x * q2.y - q1.y * q2.x + q1.z * q2.w,
@@ -114,46 +114,46 @@ inline quat operator*(const quat& q1, const quat& q2) {
 }
 
 /**
- * @brief ÓÃËÄÔªÊıĞı×ªÒ»¸öÏòÁ¿¡£
+ * @brief ç”¨å››å…ƒæ•°æ—‹è½¬ä¸€ä¸ªå‘é‡ã€‚
  */
-inline vec3f operator*(const quat& q, const vec3f& v) {
+inline vec3f operator*(const Quat& q, const vec3f& v) {
 	// v' = q * v * q^-1
-	// ¶ÔÓÚµ¥Î»ËÄÔªÊı£¬q^-1 = q.conjugate()
-	// ÓÅ»¯µÄ¼ÆËã·½·¨ÈçÏÂ£º
+	// å¯¹äºå•ä½å››å…ƒæ•°ï¼Œq^-1 = q.conjugate()
+	// ä¼˜åŒ–çš„è®¡ç®—æ–¹æ³•å¦‚ä¸‹ï¼š
 	vec3f q_vec = { q.x, q.y, q.z };
 	vec3f uv = cross(q_vec, v);
 	vec3f uuv = cross(q_vec, uv);
 	return v + (uv * 2.f * q.w) + (uuv * 2.f);
 }
 
-// --- ÇòÃæÏßĞÔ²åÖµ (Slerp) ---
+// --- çƒé¢çº¿æ€§æ’å€¼ (Slerp) ---
 
 /**
- * @brief ÔÚÁ½¸öËÄÔªÊıÖ®¼ä½øĞĞÇòÃæÏßĞÔ²åÖµ¡£
- * @param a ÆğÊ¼Ğı×ª¡£
- * @param b ½áÊøĞı×ª¡£
- * @param t ²åÖµÒò×Ó£¬·¶Î§ [0, 1]¡£
- * @return ²åÖµºóµÄĞı×ªËÄÔªÊı¡£
+ * @brief åœ¨ä¸¤ä¸ªå››å…ƒæ•°ä¹‹é—´è¿›è¡Œçƒé¢çº¿æ€§æ’å€¼ã€‚
+ * @param a èµ·å§‹æ—‹è½¬ã€‚
+ * @param b ç»“æŸæ—‹è½¬ã€‚
+ * @param t æ’å€¼å› å­ï¼ŒèŒƒå›´ [0, 1]ã€‚
+ * @return æ’å€¼åçš„æ—‹è½¬å››å…ƒæ•°ã€‚
  */
-inline quat slerp(quat a, quat b, float t) {
+inline Quat Slerp(Quat a, Quat b, float t) {
 	float dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
 
-	// Èç¹ûµã»ıÎª¸º£¬·´×ªÆäÖĞÒ»¸öËÄÔªÊıÒÔ×ß×î¶ÌÂ·¾¶
+	// å¦‚æœç‚¹ç§¯ä¸ºè´Ÿï¼Œåè½¬å…¶ä¸­ä¸€ä¸ªå››å…ƒæ•°ä»¥èµ°æœ€çŸ­è·¯å¾„
 	if (dot < 0.0f) {
-		b = quat(-b.x, -b.y, -b.z, -b.w);
+		b = Quat(-b.x, -b.y, -b.z, -b.w);
 		dot = -dot;
 	}
 
 	const float DOT_THRESHOLD = 0.9995f;
 	if (dot > DOT_THRESHOLD) {
-		// Èç¹û½Ç¶È·Ç³£Ğ¡£¬Ö±½ÓÊ¹ÓÃÏßĞÔ²åÖµ£¬È»ºó¹éÒ»»¯
-		quat result = quat(
+		// å¦‚æœè§’åº¦éå¸¸å°ï¼Œç›´æ¥ä½¿ç”¨çº¿æ€§æ’å€¼ï¼Œç„¶åå½’ä¸€åŒ–
+		Quat result = Quat(
 			a.x + t * (b.x - a.x),
 			a.y + t * (b.y - a.y),
 			a.z + t * (b.z - a.z),
 			a.w + t * (b.w - a.w)
 		);
-		result.normalize();
+		result.Normalize();
 		return result;
 	}
 
@@ -165,7 +165,7 @@ inline quat slerp(quat a, quat b, float t) {
 	float s0 = std::cos(theta) - dot * sin_theta / sin_theta_0;
 	float s1 = sin_theta / sin_theta_0;
 
-	return quat(
+	return Quat(
 		(a.x * s0) + (b.x * s1),
 		(a.y * s0) + (b.y * s1),
 		(a.z * s0) + (b.z * s1),
