@@ -1,5 +1,7 @@
 ﻿#include "Renderer.h"
 #include "shaders/FlatShader.h"
+#include "shaders/TextureShader.h"
+#include <stdexcept>
 
 Renderer::Renderer(TGAImage& target):m_Target(target)
 {
@@ -7,10 +9,9 @@ Renderer::Renderer(TGAImage& target):m_Target(target)
 	m_Height = target.get_height();
 	m_FrameUniforms.lightDir= { 0,0,1 };
 
-	// 记得全部初始化为负无穷
+	// 记得全部初始化为正无穷
 	m_ZBuffer= new float[m_Width * m_Height];
-	constexpr float negative_flt_max = -std::numeric_limits<float>::max();
-	std::fill(m_ZBuffer, m_ZBuffer + (m_Width * m_Height), negative_flt_max);
+	ClearZBuffer();
 }
 
 Renderer::~Renderer()
@@ -32,8 +33,8 @@ void Renderer::SetLightDirection(const vec3f& lightDir)
 
 void Renderer::ClearZBuffer()
 {
-	constexpr float negative_flt_max = -std::numeric_limits<float>::max();
-	std::fill(m_ZBuffer, m_ZBuffer + (m_Width * m_Height), negative_flt_max);
+	constexpr float flt_max = std::numeric_limits<float>::max();
+	std::fill(m_ZBuffer, m_ZBuffer + (m_Width * m_Height), flt_max);
 }
 
 void Renderer::DrawModel(const Model& model, const mat4& modelMatrix, IShader& shader)
@@ -41,12 +42,19 @@ void Renderer::DrawModel(const Model& model, const mat4& modelMatrix, IShader& s
 	DrawUniforms drawUniforms;
 	drawUniforms.modelMatrix = modelMatrix;   // 需要单独进行传递一个model matrix
 	drawUniforms.mvp = m_FrameUniforms.projectionMatrix * m_FrameUniforms.viewMatrix * modelMatrix;
-	//drawUniforms.modelMatrix_inv_T = modelMatrix.invert_transpose();
+	drawUniforms.modelMatrix_inv_T = modelMatrix.invert_transpose();
 	drawUniforms.model = &model;
 
+	// Shader 绑定
 	shader.p_FrameUniforms = &m_FrameUniforms;
 	shader.p_DrawUniforms = &drawUniforms;
 
+	static float _vertex_min = 10000.0f;
+	static float _vertex_max = -10000.0f;
+	static float _clip_min = 10000.0f;
+	static float _clip_max = -10000.0f;
+	static float _screen_min = 10000.0f;
+	static float _screen_max = -10000.0f;
 
 	for (int i = 0; i < model.nfaces(); i++) {
 		Vertex vertices[3];
@@ -55,24 +63,31 @@ void Renderer::DrawModel(const Model& model, const mat4& modelMatrix, IShader& s
 			vertices[j] = model.loadVertex(i, j);
 		}
 
-		// 用于存储经过顶点着色器处理后的顶点
+		// 用于存储经过clip_to_screen处理后的顶点
 		Vertex screen_space_verts[3];
 		bool triangle_is_visible = true;
 		for (int j = 0; j < 3; j++)
 		{
 			vec4f clip_pos; // 用于接收输出的齐次裁剪空间坐标
-			if (!shader.vertex(vertices[j], j , clip_pos)) {
+			if (!shader.vertex(vertices[j], j, clip_pos)) {
 				triangle_is_visible = false;
 				break;
 			}
 			screen_space_verts[j].position = clip_to_screen(clip_pos, m_Width, m_Height);
 			screen_space_verts[j].one_over_w = 1.0f / clip_pos.w;   // 用于透视矫正
+
+			_vertex_min = std::min(vertices[j].position.z, _vertex_min);
+			_vertex_max = std::max(vertices[j].position.z, _vertex_max);
+			_clip_min = std::min(clip_pos.z, _clip_min);
+			_clip_max = std::max(clip_pos.z, _clip_max);
+			_screen_min = std::min(screen_space_verts[j].position.z, _screen_min);
+			_screen_max= std::max(screen_space_verts[j].position.z, _screen_max);
 		}
 
 		// 如果三角形被裁剪或背面剔除，则跳过
-		if (!triangle_is_visible || BackfaceCulling(screen_space_verts)) {
-			continue;
-		}
+		//if (!triangle_is_visible || BackfaceCulling(screen_space_verts)) {
+		//	continue;
+		//}
 
 		RasterizeTriangle(
 			screen_space_verts[0],
@@ -84,6 +99,20 @@ void Renderer::DrawModel(const Model& model, const mat4& modelMatrix, IShader& s
 
 	shader.p_FrameUniforms = nullptr;
 	shader.p_DrawUniforms = nullptr;
+	printf("Vertex'z axis Min %f\n", _vertex_min);
+	printf("Vertex'z axis Max %f\n", _vertex_max);
+	printf("Clip'z axis Min %f\n", _clip_min);
+	printf("Clip'z axis Max %f\n", _clip_max);
+	printf("Screen'z axis Min %f\n", _screen_min);
+	printf("Screen'z axis Max %f\n", _screen_max);
+
+	printf("----------------------------------\n\n");
+	_vertex_min = 10000.0f;
+	_vertex_max = -10000.0f;
+	_clip_min = 10000.0f;
+	_clip_max = -10000.0f;
+	_screen_min = 10000.0f;
+	_screen_max = -10000.0f;
 }
 
 // Bresehame 算法
@@ -168,8 +197,8 @@ void Renderer::RasterizeTriangle(const Vertex& v0, const Vertex& v1, const Verte
 				v1.position.z * bc_screen[1] +
 				v2.position.z * bc_screen[2];
 
-			// --- 2. 深度测试 ---
-			if (m_ZBuffer[x + y * m_Width] < z_interpolated) {
+			// --- 2. 深度测试（正数深度，越大越远） ---
+			if (z_interpolated < m_ZBuffer[x + y * m_Width]  ) {
 
 				// --- 3. 透视校正插值 (为 Fragment Shader 准备) ---
 				// a) 插值 1/w
@@ -212,7 +241,8 @@ void Renderer::RasterizeTriangle_without_w_correct(const Vertex& v0, const Verte
 			TGAColor color(0, 4);
 			shader.fragment(bc_screen, color);
 
-			if (m_ZBuffer[int(P.x + P.y * m_Width)] < P.z) {
+			// 正数深度值
+			if (m_ZBuffer[int(P.x + P.y * m_Width)] > P.z) {
 				m_ZBuffer[int(P.x + P.y * m_Width)] = P.z;
 				m_Target.set(P.x, P.y, color);
 			}
@@ -237,12 +267,9 @@ Bbox Renderer::GetBbox(const triangle2Df& tri)
 vec3f Renderer::clip_to_screen(const vec4f& clip_coords, int width, int height)
 {
 	// 1. 透视除法：从齐次裁剪空间坐标 (x, y, z, w) 转换到 NDC
-	// 这个操作由 GPU 自动完成，但在软件渲染器中，我们需要手动实现
 	// 只有 w 不为 0 时才能进行除法，通常 w 在投影后不会是 0
 	if (clip_coords.w == 0.0f) {
-		// 如果 w == 0，表示该点在无穷远处，无法进行透视除法
-		// 这种情况通常需要特殊处理，但为了简单起见，可以返回一个特殊值
-		return { 0.0f, 0.0f, 0.0f };
+		throw std::runtime_error("w cannot be zero");
 	}
 
 	vec3f ndc_coords;
@@ -278,8 +305,10 @@ vec3f Renderer::clip_to_screen(const vec4f& clip_coords, int width, int height)
 	// ndc.z = -1 -> 0（近平面）
 	// ndc.z =  1 -> 1（远平面）
 	// 变换公式为：screen.z = (ndc.z + 1) * 0.5
-	screen_coords.z = (ndc_coords.z + 1.0f) * 0.5f;
+	screen_coords.z = (ndc_coords.z + 1.0f) * 0.5f ;
 
+	// Attention
+	//screen_coords.z = clip_coords.z;
 	return screen_coords;
 }
 
