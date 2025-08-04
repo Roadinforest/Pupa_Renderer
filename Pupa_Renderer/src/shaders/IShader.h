@@ -3,6 +3,7 @@
 #include "utils/TGAImage.h"
 #include "utils/shape.h"
 #include "utils/uniforms.h"
+#include "utils/geometry.h"
 
 class IShader {
 public:

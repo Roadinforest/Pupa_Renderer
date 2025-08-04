@@ -1,6 +1,5 @@
 ﻿#pragma once
 #include "IShader.h"
-#include "utils/geometry.h"
 
 class FlatShader : public IShader {
 public:

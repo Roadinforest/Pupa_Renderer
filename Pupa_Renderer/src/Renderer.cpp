@@ -85,9 +85,9 @@ void Renderer::DrawModel(const Model& model, const mat4& modelMatrix, IShader& s
 		}
 
 		// 如果三角形被裁剪或背面剔除，则跳过
-		//if (!triangle_is_visible || BackfaceCulling(screen_space_verts)) {
-		//	continue;
-		//}
+		if (!triangle_is_visible || BackfaceCulling(screen_space_verts)) {
+			continue;
+		}
 
 		RasterizeTriangle(
 			screen_space_verts[0],
@@ -178,10 +178,6 @@ void Renderer::RasterizeTriangle(const Vertex& v0, const Vertex& v1, const Verte
 
 	Bbox bbox = GetBbox(tri_screen); // GetBbox 现在应该接收 triangle2Df
 
-	// 为了透视校正，我们需要每个顶点在裁剪空间中的 1/w 值。
-	// 这个值必须在 vertex shader 中计算，并存入 Vertex 结构体。
-	// 我们假设 Vertex 结构体现在有了一个 `float one_over_w;` 成员。
-	// 并且它已经在 DrawModel -> shader.vertex -> clip_to_screen 流程中被正确填充了。
 
 	// --- 遍历包围盒 ---
 	for (int x = bbox.minVec.x; x <= bbox.maxVec.x; x++) {
@@ -191,8 +187,7 @@ void Renderer::RasterizeTriangle(const Vertex& v0, const Vertex& v1, const Verte
 			vec3f bc_screen = Barycentric(P, tri_screen); // 用2D数据计算
 			if (bc_screen.x < 0 || bc_screen.y < 0 || bc_screen.z < 0) continue;
 
-			// --- 1. 正确的深度插值 (线性插值深度缓冲值) ---
-			// v.position.z 存储的是已经映射到 [0, 1] 的深度值，可以直接线性插值
+			// --- 1. 深度插值  ---
 			float z_interpolated = v0.position.z * bc_screen[0] +
 				v1.position.z * bc_screen[1] +
 				v2.position.z * bc_screen[2];
@@ -213,7 +208,6 @@ void Renderer::RasterizeTriangle(const Vertex& v0, const Vertex& v1, const Verte
 
 				// --- 4. 调用 Fragment Shader ---
 				TGAColor final_color;
-				// 将透视校正后的重心坐标传递给 fragment shader！
 				if (shader.fragment(bc_perspective, final_color)) {
 					m_ZBuffer[x + y * m_Width] = z_interpolated;
 					m_Target.set(x, y, final_color);
@@ -221,34 +215,6 @@ void Renderer::RasterizeTriangle(const Vertex& v0, const Vertex& v1, const Verte
 			}
 		}
 	}
-}
-
-void Renderer::RasterizeTriangle_without_w_correct(const Vertex& v0, const Vertex& v1, const Vertex& v2, IShader& shader)
-{
-	triangle3Df tri = { v0.position,v1.position,v2.position };
-	triangle2Df _tri = drop_z(tri);
-	Bbox bbox = GetBbox(_tri);
-
-	for (int x = bbox.minVec.x; x <= bbox.maxVec.x; x++) {
-		for (int y = bbox.minVec.y; y <= bbox.maxVec.y; y++) {
-			// 得到z深度值
-			vec3f P{ (float)x,(float)y,0.0f };
-			vec3f bc_screen = Barycentric(P, tri);
-			if (bc_screen.x < 0 || bc_screen.y < 0 || bc_screen.z < 0) continue;
-			for (int i = 0; i < 3; i++) P.z += tri.vertices[i].z * bc_screen[i];
-
-			// 调用 fragment shader 得到color
-			TGAColor color(0, 4);
-			shader.fragment(bc_screen, color);
-
-			// 正数深度值
-			if (m_ZBuffer[int(P.x + P.y * m_Width)] > P.z) {
-				m_ZBuffer[int(P.x + P.y * m_Width)] = P.z;
-				m_Target.set(P.x, P.y, color);
-			}
-		}
-	}
-
 }
 
 Bbox Renderer::GetBbox(const triangle2Df& tri)
